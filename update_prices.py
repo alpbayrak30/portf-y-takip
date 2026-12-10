@@ -2,7 +2,13 @@ import json
 from datetime import datetime, timezone
 import yfinance as yf
 
-SYMBOLS = ["NVDA", "AVGO", "AMD", "THYAO.IS", "ASELS.IS", "TUPRS.IS", "USDTRY=X"]
+SYMBOLS = [
+    "ALAB", "AMAT", "AMD", "AMZN", "ANET", "ANT", "AVAV", "AVGO",
+    "AXON", "BE", "CBRS", "CLS", "COHR", "CRDO", "DRAM",
+    "GEV", "GOOGL", "INTC", "META", "NBIS", "NVDA", "RKLB", "RTX",
+    "SPCX", "TSLA", "TSM", "UUUU", "VRT",
+    "USDTRY=X"
+]
 
 data = {
     "updated_at": datetime.now(timezone.utc).isoformat(),
