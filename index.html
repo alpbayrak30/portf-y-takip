@@ -305,7 +305,7 @@
           <div class="grid grid-cols-2 gap-3">
             <div id="tickerWrapper">
               <label for="txTicker" class="block text-xs font-medium text-slate-700 mb-1">Hisse Kodu</label>
-              <input id="txTicker" type="text" placeholder="Örn: THYAO veya NVDA" required class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm uppercase focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              <input id="txTicker" type="text" placeholder="Örn: NVDA veya THYAO" required class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm uppercase focus:outline-none focus:ring-2 focus:ring-indigo-500" />
             </div>
             <div>
               <label for="txDate" class="block text-xs font-medium text-slate-700 mb-1">Tarih</label>
@@ -490,13 +490,17 @@
           return String(sym || '').trim().toUpperCase().replace(/\.IS$/i, '').replace(/=X$/i, '');
         },
 
-        // BIST hisseleri için .IS soneki ekler (ABD hisseleri noktasız/kısa kodlar olarak kalır)
         toYahooSymbol(ticker) {
           const clean = this.normalizeKey(ticker);
           if (!clean || clean === 'NAKİT' || clean === 'USDTRY') return clean;
           if (clean.includes('.')) return clean;
-          // Bilinen tipik BIST hisseleri veya 4-6 harfli BIST kodları için .IS dene
-          const knownUs = new Set(['NVDA', 'AVGO', 'AMD', 'AAPL', 'MSFT', 'GOOGL', 'AMZN', 'META', 'TSLA', 'PLTR', 'IONQ', 'RKLB', 'ANET', 'ALAB', 'VST', 'CEG', 'RTX', 'AXON', 'AVAV', 'KTOS']);
+          const knownUs = new Set([
+            'ALAB', 'AMAT', 'AMD', 'AMZN', 'ANET', 'ANT', 'AVAV', 'AVGO',
+            'AXON', 'BE', 'CBRS', 'CLS', 'COHR', 'CRDO', 'DRAM',
+            'GEV', 'GOOGL', 'INTC', 'META', 'NBIS', 'NVDA', 'RKLB', 'RTX',
+            'SPCX', 'TSLA', 'TSM', 'UUUU', 'VRT',
+            'AAPL', 'MSFT', 'GOOG', 'TSM', 'PLTR', 'IONQ'
+          ]);
           if (knownUs.has(clean)) return clean;
           return `${clean}.IS`;
         },
@@ -567,7 +571,6 @@
           }
         },
 
-        // prices.json yoksa veya güncel değilse ücretsiz CORS proxy üzerinden Yahoo Finance chart API'den çeker
         async fetchYahooChartPrice(symbol) {
           const targetUrl = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}?range=1d&interval=1m`;
           const proxyUrl = `https://api.allorigins.win/raw?url=${encodeURIComponent(targetUrl)}`;
@@ -594,7 +597,6 @@
               this.livePrices[ticker] = price;
               updatedCount++;
             } catch (err) {
-              // .IS ile bulunamazsa ham sembolü dene (veya tersi)
               const fallbackSym = primarySym.endsWith('.IS') ? ticker : `${ticker}.IS`;
               try {
                 const price = await this.fetchYahooChartPrice(fallbackSym);
@@ -616,7 +618,6 @@
         },
 
         async refreshAllPrices(tickers = []) {
-          // Yenilenen hisselerin manuel kilidini kaldır
           let clearedCount = 0;
           tickers.forEach((t) => {
             const norm = this.normalizeKey(t);
