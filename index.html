@@ -142,7 +142,7 @@
         </div>
         <div>
           <h1 class="text-xl font-bold text-slate-900 tracking-tight">Portföy Takip Defteri</h1>
-          <p class="text-xs text-slate-500">Maaş vs. Kâr Kaynağı Ayrımı &bull; Yerel Depolama (localStorage)</p>
+          <p class="text-xs text-slate-500">Maaş vs. Kâr Kaynağı Ayrımı &bull; Yerel Depolama (localStorage) + Yahoo Finance (prices.json)</p>
         </div>
       </div>
 
@@ -305,7 +305,7 @@
           <div class="grid grid-cols-2 gap-3">
             <div id="tickerWrapper">
               <label for="txTicker" class="block text-xs font-medium text-slate-700 mb-1">Hisse Kodu</label>
-              <input id="txTicker" type="text" placeholder="Örn: THYAO" required class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm uppercase focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              <input id="txTicker" type="text" placeholder="Örn: THYAO veya NVDA" required class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm uppercase focus:outline-none focus:ring-2 focus:ring-indigo-500" />
             </div>
             <div>
               <label for="txDate" class="block text-xs font-medium text-slate-700 mb-1">Tarih</label>
@@ -359,9 +359,9 @@
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
           <div>
             <h2 class="text-base font-semibold text-slate-900">Açık Hisse Pozisyonları</h2>
-            <span class="text-xs text-slate-500">Ağırlıklı Ortalama Maliyet &bull; Son fiyatı tablodan düzenleyebilirsiniz</span>
+            <span class="text-xs text-slate-500">Ağırlıklı Ortalama Maliyet &bull; Son fiyatı tablodan manuel de düzenleyebilirsiniz</span>
           </div>
-          <div class="flex items-center gap-2">
+          <div class="flex flex-wrap items-center gap-2">
             <span id="priceSourceBadge" class="px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200">
               Fiyat Kaynağı: Manuel
             </span>
@@ -455,14 +455,13 @@
       let currentView = localStorage.getItem(VIEW_KEY) || 'chronological';
 
       // =========================================================================
-      // FİYAT YÖNETİM SERVİSİ (Manuel & İleride API Entegrasyonuna Hazır Yapı)
+      // FİYAT YÖNETİM SERVİSİ (GitHub Pages prices.json + Manuel Override)
       // =========================================================================
       const PriceService = {
-        mode: 'manual', // 'manual' | 'api' (İleride API bağlandığında 'api' yapılabilir)
-        apiConfig: {
-          endpoint: '', // Örn: 'https://api.twelvedata.com/price?symbol={TICKER}&apikey={KEY}'
-          apiKey: ''
-        },
+        jsonPath: './prices.json',
+        jsonPrices: {},
+        updatedAt: null,
+        hasJsonData: false,
         manualPrices: {},
 
         load() {
@@ -485,14 +484,26 @@
           }
         },
 
+        // Sembolü normalize et (örn: "THYAO.IS" -> "THYAO", "USDTRY=X" -> "USDTRY")
+        normalizeKey(sym) {
+          return String(sym || '').trim().toUpperCase().replace(/\.IS$/i, '').replace(/=X$/i, '');
+        },
+
         getPrice(ticker, fallbackPrice) {
-          const t = ticker.toUpperCase();
-          const val = this.manualPrices[t];
-          return typeof val === 'number' && !isNaN(val) && val >= 0 ? val : fallbackPrice;
+          const t = this.normalizeKey(ticker);
+          const manualVal = this.manualPrices[t];
+          if (typeof manualVal === 'number' && !isNaN(manualVal) && manualVal >= 0) {
+            return manualVal;
+          }
+          const jsonVal = this.jsonPrices[t];
+          if (typeof jsonVal === 'number' && !isNaN(jsonVal) && jsonVal > 0) {
+            return jsonVal;
+          }
+          return fallbackPrice;
         },
 
         setManualPrice(ticker, price) {
-          const t = ticker.toUpperCase();
+          const t = this.normalizeKey(ticker);
           const num = parseFloat(price);
           if (isNaN(num) || num < 0) {
             showToast('Geçerli bir fiyat giriniz.', 'error');
@@ -503,50 +514,79 @@
           return true;
         },
 
-        // İleride harici bir API'den fiyat çekmek için kullanılacak şablon metod
-        async fetchFromApi(ticker) {
-          if (!this.apiConfig.endpoint) {
-            throw new Error('API endpoint tanımlı değil.');
+        clearManualOverride(ticker) {
+          const t = this.normalizeKey(ticker);
+          if (Object.prototype.hasOwnProperty.call(this.manualPrices, t)) {
+            delete this.manualPrices[t];
+            this.save();
           }
-          const url = this.apiConfig.endpoint
-            .replace('{TICKER}', encodeURIComponent(ticker))
-            .replace('{KEY}', encodeURIComponent(this.apiConfig.apiKey));
-
-          const response = await fetch(url);
-          if (!response.ok) {
-            throw new Error(`API Hatası: ${response.status}`);
-          }
-          const data = await response.json();
-          // Kullanılacak API yanıt formatına göre burası uyarlanır (örn: parseFloat(data.price))
-          const price = parseFloat(data.price);
-          if (isNaN(price)) {
-            throw new Error('API yanıtından geçerli fiyat okunamadı.');
-          }
-          return price;
         },
 
-        async refreshAllPrices(tickers) {
-          if (this.mode === 'manual') {
-            showToast('Şu an Manuel Fiyat modu aktif. Tablodaki "Son Fiyat" kutucuklarından fiyatları güncelleyebilirsiniz. (API için PriceService.mode = "api" yapın)', 'info');
-            return;
+        async fetchFromJson(silent = false) {
+          try {
+            const url = `${this.jsonPath}?t=${Date.now()}`;
+            const response = await fetch(url, { cache: 'no-store' });
+            if (!response.ok) {
+              throw new Error(`HTTP ${response.status}`);
+            }
+            const payload = await response.json();
+            const rawPrices = payload && typeof payload === 'object' && payload.prices ? payload.prices : payload;
+            if (!rawPrices || typeof rawPrices !== 'object') {
+              throw new Error('Geçersiz prices.json formatı');
+            }
+
+            const normalized = {};
+            Object.entries(rawPrices).forEach(([k, v]) => {
+              const num = parseFloat(v);
+              if (!isNaN(num) && num > 0) {
+                normalized[this.normalizeKey(k)] = num;
+              }
+            });
+
+            this.jsonPrices = normalized;
+            this.updatedAt = payload.updated_at || null;
+            this.hasJsonData = Object.keys(normalized).length > 0;
+            updatePriceSourceBadge();
+
+            if (!silent) {
+              if (this.hasJsonData) {
+                showToast(`Yahoo Finance (prices.json) güncellendi (${Object.keys(normalized).length} sembol).`, 'success');
+              } else {
+                showToast('prices.json dosyasında fiyat kaydı bulunamadı.', 'warning');
+              }
+            }
+            return this.hasJsonData;
+          } catch (err) {
+            this.hasJsonData = false;
+            updatePriceSourceBadge();
+            if (!silent) {
+              showToast('prices.json okunamadı. GitHub Actions iş akışının çalıştığını kontrol edin.', 'warning');
+            }
+            return false;
+          }
+        },
+
+        async refreshAllPrices(tickers = [], forceJsonReload = false) {
+          if (forceJsonReload || !this.hasJsonData) {
+            await this.fetchFromJson(false);
           }
 
-          let updatedCount = 0;
-          for (const ticker of tickers) {
-            try {
-              const price = await this.fetchFromApi(ticker);
-              this.manualPrices[ticker.toUpperCase()] = price;
-              updatedCount++;
-            } catch (err) {
-              console.error(`${ticker} fiyat çekme hatası:`, err);
+          // Kullanıcının özellikle yenilemek istediği hisselerdeki manuel kilitleri kaldırıp prices.json fiyatına dön
+          let clearedCount = 0;
+          tickers.forEach((t) => {
+            const norm = this.normalizeKey(t);
+            if (this.jsonPrices[norm] && Object.prototype.hasOwnProperty.call(this.manualPrices, norm)) {
+              delete this.manualPrices[norm];
+              clearedCount++;
             }
-          }
-          if (updatedCount > 0) {
+          });
+          if (clearedCount > 0) {
             this.save();
-            render();
-            showToast(`${updatedCount} hissenin fiyatı API üzerinden güncellendi.`, 'success');
-          } else {
-            showToast('API üzerinden fiyat güncellenemedi.', 'warning');
+          }
+
+          render();
+          if (!forceJsonReload && this.hasJsonData) {
+            showToast('Fiyatlar prices.json verilerine göre güncellendi.', 'success');
           }
         }
       };
@@ -591,6 +631,7 @@
       const tooltipValue = document.getElementById('tooltipValue');
 
       const positionsTableBody = document.getElementById('positionsTableBody');
+      const priceSourceBadge = document.getElementById('priceSourceBadge');
       const refreshPricesBtn = document.getElementById('refreshPricesBtn');
       const historyTableBody = document.getElementById('historyTableBody');
       const groupedView = document.getElementById('groupedView');
@@ -628,6 +669,23 @@
 
       // Bugünün tarihini varsayılan yap
       txDate.valueAsDate = new Date();
+
+      function updatePriceSourceBadge() {
+        if (!PriceService.hasJsonData) {
+          priceSourceBadge.textContent = 'Fiyat Kaynağı: Manuel';
+          priceSourceBadge.className = 'px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200';
+          return;
+        }
+        let timeLabel = '';
+        if (PriceService.updatedAt) {
+          const dt = new Date(PriceService.updatedAt);
+          if (!isNaN(dt.getTime())) {
+            timeLabel = ` • ${dt.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })}`;
+          }
+        }
+        priceSourceBadge.textContent = `Fiyat Kaynağı: Yahoo Finance (prices.json)${timeLabel}`;
+        priceSourceBadge.className = 'px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200';
+      }
 
       // Para birimi formatlayıcı
       function formatMoney(value) {
@@ -716,12 +774,12 @@
           return (a.createdAt || 0) - (b.createdAt || 0);
         });
 
-        let totalPrincipal = 0;       // Maaş/Dış kaynaklı toplam anapara
-        let externalCash = 0;         // Kullanılabilir dışarıdan eklenen nakit
-        let totalRealizedProfit = 0;  // Toplam gerçekleşmiş satış/kapatma kârı
-        let profitPool = 0;           // Kullanılabilir kâr havuzu
+        let totalPrincipal = 0;
+        let externalCash = 0;
+        let totalRealizedProfit = 0;
+        let profitPool = 0;
 
-        const positions = {};         // { THYAO: { shares, avgCost, lastPrice, realizedProfit, externalCostBasis, profitCostBasis } }
+        const positions = {};
         const enrichedHistory = [];
 
         const getInvestedExternalPrincipal = () =>
@@ -802,8 +860,6 @@
               const returnedExternalCost = pos.externalCostBasis * sellRatio;
               const returnedProfitCost = pos.profitCostBasis * sellRatio;
 
-              // Muhasebe denkliği:
-              // Satış Tutarı = Düşülen Dış Maliyet + Düşülen Kâr Maliyeti + İşlem Kârı
               externalCash += returnedExternalCost;
               profitPool += returnedProfitCost + txProfit;
               totalRealizedProfit += txProfit;
@@ -847,7 +903,6 @@
         let unrealizedProfit = 0;
         Object.keys(positions).forEach((ticker) => {
           const p = positions[ticker];
-          // Manuel girilmiş güncel fiyat varsa onu kullan, yoksa son işlem fiyatını al
           p.lastPrice = PriceService.getPrice(ticker, p.lastPrice);
           if (p.shares > 0) {
             const mv = p.shares * p.lastPrice;
@@ -921,14 +976,8 @@
       // Portföy Dağılımı (SVG Pasta Grafiği) oluşturucu
       function renderPortfolioChart(state) {
         const STOCK_COLORS = [
-          '#4f46e5', // Indigo
-          '#8b5cf6', // Violet
-          '#ec4899', // Pink
-          '#f59e0b', // Amber
-          '#06b6d4', // Cyan
-          '#ef4444', // Red
-          '#6366f1', // Indigo Light
-          '#14b8a6'  // Teal
+          '#4f46e5', '#8b5cf6', '#ec4899', '#f59e0b',
+          '#06b6d4', '#ef4444', '#6366f1', '#14b8a6'
         ];
 
         const slices = [];
@@ -954,7 +1003,7 @@
             label: 'Kullanılabilir Dışarıdan Nakit',
             sublabel: 'Nakit Bakiye',
             value: state.externalCash,
-            color: '#0284c7' // Sky 600
+            color: '#0284c7'
           });
         }
 
@@ -963,7 +1012,7 @@
             label: 'Kârdan Kullanılabilir Nakit',
             sublabel: 'Kâr Havuzu',
             value: state.profitPool,
-            color: '#10b981' // Emerald 500
+            color: '#10b981'
           });
         }
 
@@ -983,7 +1032,6 @@
         chartContent.classList.remove('hidden');
         chartContent.classList.add('grid');
 
-        // SVG Donut hesaplamaları
         const size = 240;
         const cx = size / 2;
         const cy = size / 2;
@@ -1025,7 +1073,6 @@
           </svg>
         `;
 
-        // Hover Tooltip olayları
         const circles = pieChartContainer.querySelectorAll('circle[data-slice-index]');
         circles.forEach((circle) => {
           circle.addEventListener('mouseenter', () => {
@@ -1045,7 +1092,6 @@
           });
         });
 
-        // Lejant Tablosu
         chartLegendBody.innerHTML = slices
           .map((s) => {
             const pct = ((s.value / totalAssets) * 100).toFixed(2);
@@ -1072,11 +1118,11 @@
       function render() {
         updateCurrencyUI();
         updateViewTabsUI();
+        updatePriceSourceBadge();
         updatePreview();
 
         const state = calculateLedger(transactions);
 
-        // Üst kartlar
         cardPrincipal.textContent = formatMoney(state.totalPrincipal);
         cardPrincipalBreakdown.textContent = `Nakit: ${formatMoney(state.externalCash)} + Hissede: ${formatMoney(state.investedExternalPrincipal)}`;
         cardExternalCash.textContent = formatMoney(state.externalCash);
@@ -1095,10 +1141,8 @@
         const netSign = totalNetProfit >= 0 ? '+' : '';
         cardTotalNetStatus.textContent = `Toplam Net Kâr: ${netSign}${formatMoney(totalNetProfit)}`;
 
-        // Portföy Dağılımı Pasta Grafiğini Güncelle
         renderPortfolioChart(state);
 
-        // Açık Pozisyonlar Tablosu
         const activeTickers = Object.keys(state.positions).filter((t) => state.positions[t].shares > 0);
 
         if (activeTickers.length === 0) {
@@ -1148,10 +1192,8 @@
             .join('');
         }
 
-        // İşlem Sayısı
         txCountBadge.textContent = `${state.enrichedHistory.length} İşlem`;
 
-        // 1. Kronolojik İşlem Geçmişi Tablosu
         if (state.enrichedHistory.length === 0) {
           historyTableBody.innerHTML = `
             <tr>
@@ -1193,7 +1235,6 @@
             .join('');
         }
 
-        // 2. Hisse Bazlı Gruplama Görünümü
         const allTickers = Object.keys(state.positions).sort();
         if (allTickers.length === 0) {
           groupedView.innerHTML = `<p class="text-sm text-slate-400 text-center py-8">Henüz gruplanacak işlem kaydı yok.</p>`;
@@ -1294,7 +1335,6 @@
         }
       }
 
-      // Pozisyon kapatma seçildiğinde eldeki adedi otomatik doldur
       function autoFillCloseQty() {
         if (txType.value !== 'close') return;
         const ticker = txTicker.value.trim().toUpperCase();
@@ -1310,7 +1350,6 @@
         }
       }
 
-      // Form dinamikleri: İşlem tipine göre alanları ayarla
       txType.addEventListener('change', () => {
         const val = txType.value;
         closeHintBox.classList.add('hidden');
@@ -1355,7 +1394,6 @@
 
       txTicker.addEventListener('input', autoFillCloseQty);
 
-      // Tutar önizlemesi
       function updatePreview() {
         const p = parseFloat(txPrice.value) || 0;
         if (txType.value === 'deposit') {
@@ -1368,7 +1406,6 @@
       txQty.addEventListener('input', updatePreview);
       txPrice.addEventListener('input', updatePreview);
 
-      // Para birimi değiştirme
       currTryBtn.addEventListener('click', () => {
         currentCurrency = 'TRY';
         localStorage.setItem(CURRENCY_KEY, 'TRY');
@@ -1380,7 +1417,6 @@
         render();
       });
 
-      // Sekme değiştirme
       tabChronological.addEventListener('click', () => {
         currentView = 'chronological';
         localStorage.setItem(VIEW_KEY, 'chronological');
@@ -1392,7 +1428,6 @@
         updateViewTabsUI();
       });
 
-      // Yeni işlem ekleme
       txForm.addEventListener('submit', (e) => {
         e.preventDefault();
         const type = txType.value;
@@ -1436,7 +1471,6 @@
         showToast('İşlem başarıyla kaydedildi.', 'success');
       });
 
-      // İşlem silme (Her iki görünüm için Event Delegation)
       function handleDeleteClick(e) {
         const btn = e.target.closest('[data-delete-id]');
         if (!btn) return;
@@ -1456,14 +1490,13 @@
       historyTableBody.addEventListener('click', handleDeleteClick);
       groupedView.addEventListener('click', handleDeleteClick);
 
-      // Açık Pozisyonlar tablosunda manuel son fiyat güncelleme
       positionsTableBody.addEventListener('change', (e) => {
         const input = e.target.closest('[data-manual-price-input]');
         if (!input) return;
         const ticker = input.getAttribute('data-manual-price-input');
         if (PriceService.setManualPrice(ticker, input.value)) {
           render();
-          showToast(`${ticker} son fiyatı güncellendi.`, 'success');
+          showToast(`${ticker} son fiyatı manuel olarak güncellendi.`, 'success');
         }
       });
 
@@ -1473,14 +1506,12 @@
         }
       });
 
-      // Fiyatları Güncelle butonu (Manuel modda bilgilendirir, API modunda çeker)
-      refreshPricesBtn.addEventListener('click', () => {
+      refreshPricesBtn.addEventListener('click', async () => {
         const state = calculateLedger(transactions);
         const activeTickers = Object.keys(state.positions).filter((t) => state.positions[t].shares > 0);
-        PriceService.refreshAllPrices(activeTickers);
+        await PriceService.refreshAllPrices(activeTickers, true);
       });
 
-      // Örnek Veri Yükle
       loadSampleBtn.addEventListener('click', () => {
         openConfirm(
           'Örnek Veri Yükle',
@@ -1501,7 +1532,6 @@
         );
       });
 
-      // JSON Dışa Aktar
       exportJsonBtn.addEventListener('click', () => {
         const blob = new Blob([JSON.stringify(transactions, null, 2)], { type: 'application/json' });
         const url = URL.createObjectURL(blob);
@@ -1513,7 +1543,6 @@
         showToast('JSON yedeği indirildi.', 'success');
       });
 
-      // JSON İçe Aktar
       importJsonInput.addEventListener('change', (e) => {
         const file = e.target.files[0];
         if (!file) return;
@@ -1534,7 +1563,6 @@
         reader.readAsText(file);
       });
 
-      // Tüm Verileri Sıfırla
       resetAllBtn.addEventListener('click', () => {
         openConfirm(
           'Tüm Verileri Sıfırla',
@@ -1548,7 +1576,6 @@
         );
       });
 
-      // Başlangıç
       function openStockDetail(ticker) {
         const state = calculateLedger(transactions);
         const pos = state.positions[ticker];
@@ -1637,6 +1664,9 @@
       PriceService.load();
       loadFromStorage();
       render();
+      PriceService.fetchFromJson(true).then((ok) => {
+        if (ok) render();
+      });
     })();
   </script>
 </body>
