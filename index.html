@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Manuel Portföy Takip | Maaş & Kâr Ayrımı</title>
+  <title>Manuel Portföy Takip | Maaş, Kâr & Tema Analizi</title>
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Inter Font -->
@@ -35,6 +35,12 @@
 <body class="min-h-screen antialiased">
   <!-- Bildirim (Toast) Alanı -->
   <div id="toastContainer" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- Hover Tooltip (Pasta Grafikleri İçin Ortak) -->
+  <div id="chartTooltip" class="pointer-events-none fixed z-50 hidden px-3 py-2 rounded-xl bg-slate-900 text-white text-xs shadow-xl border border-slate-700">
+    <div id="tooltipLabel" class="font-bold"></div>
+    <div id="tooltipValue" class="text-slate-200 mt-0.5"></div>
+  </div>
 
   <!-- Özel Onay Modalı (confirm() yerine) -->
   <div id="confirmModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
@@ -68,7 +74,7 @@
         </button>
       </div>
 
-      <!-- Görseldeki Excel Tablosu Düzeni -->
+      <!-- Excel Tablosu Düzeni -->
       <div class="p-4 sm:p-5 bg-slate-50 overflow-x-auto">
         <table class="w-full border-collapse border-2 border-slate-900 text-center bg-white">
           <thead>
@@ -79,50 +85,42 @@
             </tr>
           </thead>
           <tbody>
-            <!-- Satır 1 Başlıklar -->
             <tr class="bg-cyan-400 text-slate-950 text-[11px] sm:text-xs font-bold uppercase">
               <th class="w-1/3 p-2.5 border border-slate-900">GÜNCEL TOPLAM LOT</th>
               <th class="w-1/3 p-2.5 border border-slate-900">BUGÜNE KADAR ÇEKİLEN KAR</th>
               <th class="w-1/3 p-2.5 border border-slate-900">ANLIK TOPLAM ELDE EDİLEN KAR</th>
             </tr>
-            <!-- Satır 1 Değerler -->
             <tr class="text-sm sm:text-base font-bold text-slate-900">
               <td id="sdCurrentLot" class="p-3 border border-slate-900">0</td>
               <td id="sdWithdrawnProfit" class="p-3 border border-slate-900">0,00 ₺</td>
               <td id="sdTotalInstantProfit" class="p-3 border border-slate-900">0,00 ₺</td>
             </tr>
 
-            <!-- Satır 2 Başlıklar -->
             <tr class="bg-cyan-400 text-slate-950 text-[11px] sm:text-xs font-bold uppercase">
               <th class="p-2.5 border border-slate-900">TOPLAM ALIŞ TUTARI</th>
               <th class="p-2.5 border border-slate-900">HESAPTAKİ GÜNCEL TUTAR</th>
               <th class="p-2.5 border border-slate-900">ALIŞA GÖRE ELDE EDİLEN ANLIK TOPLAM KAR YÜZDESİ</th>
             </tr>
-            <!-- Satır 2 Değerler -->
             <tr class="text-sm sm:text-base font-bold text-slate-900">
               <td id="sdTotalBuy" class="p-3 border border-slate-900">0,00 ₺</td>
               <td id="sdCurrentAccountValue" class="p-3 border border-slate-900">0,00 ₺</td>
               <td id="sdTotalProfitPct" class="p-3 border border-slate-900 bg-emerald-50 text-emerald-700">-</td>
             </tr>
 
-            <!-- Satır 3 Başlıklar -->
             <tr class="bg-cyan-400 text-slate-950 text-[11px] sm:text-xs font-bold uppercase">
               <th class="p-2.5 border border-slate-900">TOPLAM SATIŞ TUTARI</th>
               <th class="p-2.5 border border-slate-900">GÜNCEL OLARAK HESAPTAKİ KAR</th>
               <th class="p-2.5 border border-slate-900 bg-slate-100 text-slate-400" rowspan="4"></th>
             </tr>
-            <!-- Satır 3 Değerler -->
             <tr class="text-sm sm:text-base font-bold text-slate-900">
               <td id="sdTotalSell" class="p-3 border border-slate-900">0,00 ₺</td>
               <td id="sdCurrentAccountProfit" class="p-3 border border-slate-900 text-xs sm:text-sm">HİSSE TÜM LOTLAR SATILDI</td>
             </tr>
 
-            <!-- Satır 4 Başlıklar -->
             <tr class="bg-cyan-400 text-slate-950 text-[11px] sm:text-xs font-bold uppercase">
               <th class="p-2.5 border border-slate-900">ORTALAMA MALİYET</th>
               <th class="p-2.5 border border-slate-900">GÜNCEL YÜZDE KAR/ZARAR</th>
             </tr>
-            <!-- Satır 4 Değerler -->
             <tr class="text-sm sm:text-base font-bold text-slate-900">
               <td id="sdAvgCost" class="p-3 border border-slate-900">YOK</td>
               <td id="sdCurrentPct" class="p-3 border border-slate-900 text-xs sm:text-sm">HİSSE TÜM LOTLAR SATILDI</td>
@@ -142,7 +140,7 @@
         </div>
         <div>
           <h1 class="text-xl font-bold text-slate-900 tracking-tight">Portföy Takip Defteri</h1>
-          <p class="text-xs text-slate-500">Maaş vs. Kâr Kaynağı Ayrımı &bull; Yerel Depolama (localStorage) + Yahoo Finance</p>
+          <p class="text-xs text-slate-500">Maaş vs. Kâr Ayrımı &bull; Tema Dağılımı &bull; Yahoo Finance</p>
         </div>
       </div>
 
@@ -177,7 +175,6 @@
   <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
     <!-- Üst Özet Kartları -->
     <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-      <!-- 1. Toplam Dışarıdan Eklenen Para -->
       <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
         <div class="flex items-center justify-between">
           <span class="text-xs font-medium text-slate-500 uppercase tracking-wider">Dışarıdan Giren Anapara</span>
@@ -187,7 +184,6 @@
         <p id="cardPrincipalBreakdown" class="mt-1 text-xs text-slate-500">Nakit: 0,00 ₺ + Hissede: 0,00 ₺</p>
       </div>
 
-      <!-- 2. Kullanılabilir Dışarıdan Eklenen Para -->
       <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
         <div class="flex items-center justify-between">
           <span class="text-xs font-medium text-slate-500 uppercase tracking-wider">Kullanılabilir Dışarıdan Para</span>
@@ -197,7 +193,6 @@
         <p class="mt-1 text-xs text-slate-500">Alım için bekleyen dış kaynaklı nakit</p>
       </div>
 
-      <!-- 3. Kârdan Elde Edilen Kullanılabilir Para -->
       <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
         <div class="flex items-center justify-between">
           <span class="text-xs font-medium text-slate-500 uppercase tracking-wider">Kârdan Kullanılabilir Para</span>
@@ -207,7 +202,6 @@
         <p class="mt-1 text-xs text-slate-500">Satış kârı - kârdan yapılan alımlar</p>
       </div>
 
-      <!-- 4. O Zamana Kadarki Kâr (Gerçekleşmiş) -->
       <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
         <div class="flex items-center justify-between">
           <span class="text-xs font-medium text-slate-500 uppercase tracking-wider">O Zamana Kadarki Kâr</span>
@@ -217,7 +211,6 @@
         <p class="mt-1 text-xs text-slate-500">Satış ve kapanışlardan elde edilen toplam kâr</p>
       </div>
 
-      <!-- 5. Mevcut Anlık Kâr (Açık Pozisyonlar) -->
       <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
         <div class="flex items-center justify-between">
           <span class="text-xs font-medium text-slate-500 uppercase tracking-wider">Mevcut Anlık Kâr</span>
@@ -227,7 +220,6 @@
         <p id="cardTotalNetStatus" class="mt-1 text-xs text-slate-500">Toplam Net Kâr: 0,00 ₺</p>
       </div>
 
-      <!-- 6. Güncel Portföy Değeri -->
       <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
         <div class="flex items-center justify-between">
           <span class="text-xs font-medium text-slate-500 uppercase tracking-wider">Güncel Portföy Değeri</span>
@@ -238,47 +230,77 @@
       </div>
     </section>
 
-    <!-- Portföy Dağılımı (Pasta Grafiği) Dashboard -->
-    <section class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm">
-      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-5">
-        <div>
-          <h2 class="text-base font-semibold text-slate-900">Portföy Dağılımı (Pasta Grafiği)</h2>
-          <p class="text-xs text-slate-500">Açık hisse pozisyonları, kullanılabilir dış nakit ve kârdan kullanılabilir nakit oranları</p>
-        </div>
-        <span id="chartTotalBadge" class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700 w-fit">
-          Toplam Varlık: 0,00 ₺
-        </span>
-      </div>
-
-      <div id="chartEmptyState" class="py-10 text-center text-slate-400 text-sm">
-        Grafiği görüntülemek için portföyünüzde açık hisse pozisyonu veya kullanılabilir nakit bulunmalıdır.
-      </div>
-
-      <div id="chartContent" class="hidden grid-cols-1 md:grid-cols-12 gap-6 items-center">
-        <!-- SVG Donut/Pasta Grafiği -->
-        <div class="md:col-span-5 flex flex-col items-center justify-center relative">
-          <div id="pieChartContainer" class="relative w-60 h-60 sm:w-64 sm:h-64 flex items-center justify-center">
-            <!-- SVG JS ile üretilecek -->
+    <!-- Çift Pasta Grafiği Alanı: 1. Varlık & Hisse Dağılımı | 2. Tema Dağılımı -->
+    <section class="grid grid-cols-1 xl:grid-cols-2 gap-6">
+      <!-- Grafik 1: Portföy Varlık & Hisse Dağılımı -->
+      <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm flex flex-col">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-5">
+          <div>
+            <h2 class="text-base font-semibold text-slate-900">1. Portföy Dağılımı (Hisse &amp; Nakit)</h2>
+            <p class="text-xs text-slate-500">Açık hisse pozisyonları ve nakit havuzlarının toplam varlık içindeki ağırlığı</p>
           </div>
-          <!-- Hover Tooltip -->
-          <div id="chartTooltip" class="pointer-events-none fixed z-50 hidden px-3 py-2 rounded-xl bg-slate-900 text-white text-xs shadow-xl border border-slate-700">
-            <div id="tooltipLabel" class="font-bold"></div>
-            <div id="tooltipValue" class="text-slate-200 mt-0.5"></div>
-          </div>
+          <span id="chartTotalBadge" class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700 w-fit">
+            Toplam Varlık: 0,00 ₺
+          </span>
         </div>
 
-        <!-- Lejant Tablosu -->
-        <div class="md:col-span-7 overflow-x-auto">
-          <table class="w-full text-left border-collapse">
-            <thead>
-              <tr class="border-b border-slate-200 text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
-                <th class="py-2.5 pr-3">Varlık / Kalem</th>
-                <th class="py-2.5 px-3 text-right">Tutar</th>
-                <th class="py-2.5 pl-3 text-right">Oran (%)</th>
-              </tr>
-            </thead>
-            <tbody id="chartLegendBody" class="divide-y divide-slate-100 text-sm"></tbody>
-          </table>
+        <div id="chartEmptyState" class="py-10 text-center text-slate-400 text-sm my-auto">
+          Grafiği görüntülemek için portföyünüzde açık hisse pozisyonu veya kullanılabilir nakit bulunmalıdır.
+        </div>
+
+        <div id="chartContent" class="hidden grid-cols-1 md:grid-cols-12 gap-5 items-center my-auto">
+          <div class="md:col-span-5 flex flex-col items-center justify-center relative">
+            <div id="pieChartContainer" class="relative w-56 h-56 flex items-center justify-center"></div>
+          </div>
+
+          <div class="md:col-span-7 overflow-x-auto max-h-72 overflow-y-auto pr-1">
+            <table class="w-full text-left border-collapse">
+              <thead class="sticky top-0 bg-white">
+                <tr class="border-b border-slate-200 text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
+                  <th class="py-2 pr-2">Varlık / Kalem</th>
+                  <th class="py-2 px-2 text-right">Tutar</th>
+                  <th class="py-2 pl-2 text-right">Ağırlık</th>
+                </tr>
+              </thead>
+              <tbody id="chartLegendBody" class="divide-y divide-slate-100 text-xs sm:text-sm"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Grafik 2: Tema Bazlı Portföy Dağılımı -->
+      <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm flex flex-col">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-5">
+          <div>
+            <h2 class="text-base font-semibold text-slate-900">2. Tema Dağılımı (Sektör / Yatırım Teması)</h2>
+            <p class="text-xs text-slate-500">Açık hisse pozisyonlarının yatırım temalarına göre ağırlık dağılımı</p>
+          </div>
+          <span id="themeTotalBadge" class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-violet-50 text-violet-700 w-fit">
+            Hisse Toplamı: 0,00 ₺
+          </span>
+        </div>
+
+        <div id="themeChartEmptyState" class="py-10 text-center text-slate-400 text-sm my-auto">
+          Tema dağılımını görüntülemek için portföyünüzde en az bir açık hisse pozisyonu bulunmalıdır.
+        </div>
+
+        <div id="themeChartContent" class="hidden grid-cols-1 md:grid-cols-12 gap-5 items-center my-auto">
+          <div class="md:col-span-5 flex flex-col items-center justify-center relative">
+            <div id="themePieChartContainer" class="relative w-56 h-56 flex items-center justify-center"></div>
+          </div>
+
+          <div class="md:col-span-7 overflow-x-auto max-h-72 overflow-y-auto pr-1">
+            <table class="w-full text-left border-collapse">
+              <thead class="sticky top-0 bg-white">
+                <tr class="border-b border-slate-200 text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
+                  <th class="py-2 pr-2">Yatırım Teması</th>
+                  <th class="py-2 px-2 text-right">Tutar</th>
+                  <th class="py-2 pl-2 text-right">Ağırlık</th>
+                </tr>
+              </thead>
+              <tbody id="themeLegendBody" class="divide-y divide-slate-100 text-xs sm:text-sm"></tbody>
+            </table>
+          </div>
         </div>
       </div>
     </section>
@@ -289,7 +311,6 @@
       <div class="lg:col-span-4 bg-white rounded-2xl p-6 border border-slate-200 shadow-sm">
         <h2 class="text-base font-semibold text-slate-900 mb-4">Yeni İşlem Ekle</h2>
         <form id="txForm" class="space-y-4">
-          <!-- İşlem Tipi -->
           <div>
             <label for="txType" class="block text-xs font-medium text-slate-700 mb-1">İşlem Tipi</label>
             <select id="txType" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
@@ -301,7 +322,6 @@
             </select>
           </div>
 
-          <!-- Hisse Kodu & Tarih -->
           <div class="grid grid-cols-2 gap-3">
             <div id="tickerWrapper">
               <label for="txTicker" class="block text-xs font-medium text-slate-700 mb-1">Hisse Kodu</label>
@@ -313,7 +333,6 @@
             </div>
           </div>
 
-          <!-- Kaynak Seçimi (Sadece Alım seçiliyken görünür) -->
           <div id="sourceWrapper">
             <label for="txSource" class="block text-xs font-medium text-slate-700 mb-1">Alım Kaynağı</label>
             <select id="txSource" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
@@ -325,7 +344,6 @@
             </p>
           </div>
 
-          <!-- Adet & Birim Fiyat -->
           <div class="grid grid-cols-2 gap-3">
             <div id="qtyWrapper">
               <label id="qtyLabel" for="txQty" class="block text-xs font-medium text-slate-700 mb-1">Alınan Adet</label>
@@ -337,12 +355,10 @@
             </div>
           </div>
 
-          <!-- Pozisyon Kapatma Bilgi Notu -->
           <div id="closeHintBox" class="hidden rounded-xl bg-rose-50 border border-rose-200 px-3 py-2 text-xs text-rose-700">
             Hisse kodunu girdiğinizde eldeki tüm kalan adet otomatik doldurulur. Kapanış fiyatını girerek pozisyonu sıfırlayabilirsiniz.
           </div>
 
-          <!-- Toplam Tutar Önizleme -->
           <div class="rounded-xl bg-slate-50 border border-slate-200 px-3 py-2.5 flex items-center justify-between">
             <span class="text-xs text-slate-600">İşlem Tutarı:</span>
             <span id="txTotalPreview" class="text-sm font-semibold text-slate-900">0,00 ₺</span>
@@ -359,9 +375,17 @@
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
           <div>
             <h2 class="text-base font-semibold text-slate-900">Açık Hisse Pozisyonları</h2>
-            <span class="text-xs text-slate-500">Ağırlıklı Ortalama Maliyet &bull; Son fiyatı tablodan manuel de düzenleyebilirsiniz</span>
+            <span class="text-xs text-slate-500">Tema seçimi &amp; yüzdesel ağırlık sıralaması destekli</span>
           </div>
           <div class="flex flex-wrap items-center gap-2">
+            <!-- Sıralama Seçici -->
+            <select id="sortPositionsSelect" aria-label="Sıralama Ölçütü" class="rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <option value="weight_desc">Ağırlık: Yüksek → Düşük (%)</option>
+              <option value="weight_asc">Ağırlık: Düşük → Yüksek (%)</option>
+              <option value="alpha_asc">Hisse Kodu: A → Z</option>
+              <option value="profit_desc">Kâr/Zarar: Yüksek → Düşük</option>
+            </select>
+
             <span id="priceSourceBadge" class="px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200">
               Fiyat Kaynağı: Manuel
             </span>
@@ -374,17 +398,19 @@
           <table class="w-full text-left border-collapse">
             <thead>
               <tr class="border-b border-slate-200 text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
-                <th class="py-3 pr-4">Hisse</th>
-                <th class="py-3 px-4 text-right">Adet</th>
-                <th class="py-3 px-4 text-right">Ort. Maliyet</th>
-                <th class="py-3 px-4 text-right">Son Fiyat</th>
-                <th class="py-3 px-4 text-right">Güncel Değer</th>
-                <th class="py-3 pl-4 text-right">Anlık Kâr/Zarar</th>
+                <th class="py-3 pr-3">Hisse</th>
+                <th class="py-3 px-3">Tema</th>
+                <th class="py-3 px-3 text-right">Adet</th>
+                <th class="py-3 px-3 text-right">Ort. Maliyet</th>
+                <th class="py-3 px-3 text-right">Son Fiyat</th>
+                <th class="py-3 px-3 text-right">Güncel Değer</th>
+                <th class="py-3 px-3 text-right">Ağırlık (%)</th>
+                <th class="py-3 pl-3 text-right">Anlık Kâr/Zarar</th>
               </tr>
             </thead>
             <tbody id="positionsTableBody" class="divide-y divide-slate-100 text-sm">
               <tr>
-                <td colspan="6" class="py-8 text-center text-slate-400 text-sm">Henüz açık pozisyon bulunmuyor.</td>
+                <td colspan="8" class="py-8 text-center text-slate-400 text-sm">Henüz açık pozisyon bulunmuyor.</td>
               </tr>
             </tbody>
           </table>
@@ -448,11 +474,107 @@
       const CURRENCY_KEY = 'manuel_portfoy_currency_v2';
       const VIEW_KEY = 'manuel_portfoy_view_v2';
       const MANUAL_PRICES_KEY = 'manuel_portfoy_prices_v2';
+      const THEMES_KEY = 'manuel_portfoy_themes_v1';
+      const SORT_KEY = 'manuel_portfoy_sort_v1';
 
       // Uygulama durumu
       let transactions = [];
       let currentCurrency = localStorage.getItem(CURRENCY_KEY) || 'TRY';
       let currentView = localStorage.getItem(VIEW_KEY) || 'chronological';
+      let currentSort = localStorage.getItem(SORT_KEY) || 'weight_desc';
+
+      // =========================================================================
+      // TEMA YÖNETİMİ (Varsayılan Eşleştirmeler + Kullanıcı Özelleştirmesi)
+      // =========================================================================
+      const THEME_CATALOG = [
+        { id: 'AI Çip & Yarı İletken', color: '#4f46e5' },
+        { id: 'AI Ağ, Optik & Veri Merkezi', color: '#06b6d4' },
+        { id: 'Büyük Teknoloji & AI Platform', color: '#8b5cf6' },
+        { id: 'Savunma, Drone & Uzay', color: '#ef4444' },
+        { id: 'Enerji, Nükleer & Uranyum', color: '#10b981' },
+        { id: 'Kripto / Diğer', color: '#f59e0b' }
+      ];
+
+      const DEFAULT_TICKER_THEMES = {
+        // AI Çip & Yarı İletken
+        NVDA: 'AI Çip & Yarı İletken',
+        AVGO: 'AI Çip & Yarı İletken',
+        AMD: 'AI Çip & Yarı İletken',
+        TSM: 'AI Çip & Yarı İletken',
+        AMAT: 'AI Çip & Yarı İletken',
+        INTC: 'AI Çip & Yarı İletken',
+        DRAM: 'AI Çip & Yarı İletken',
+        // AI Ağ, Optik & Veri Merkezi
+        ALAB: 'AI Ağ, Optik & Veri Merkezi',
+        ANET: 'AI Ağ, Optik & Veri Merkezi',
+        CLS: 'AI Ağ, Optik & Veri Merkezi',
+        COHR: 'AI Ağ, Optik & Veri Merkezi',
+        CRDO: 'AI Ağ, Optik & Veri Merkezi',
+        NBIS: 'AI Ağ, Optik & Veri Merkezi',
+        VRT: 'AI Ağ, Optik & Veri Merkezi',
+        // Büyük Teknoloji & AI Platform
+        AMZN: 'Büyük Teknoloji & AI Platform',
+        GOOGL: 'Büyük Teknoloji & AI Platform',
+        META: 'Büyük Teknoloji & AI Platform',
+        TSLA: 'Büyük Teknoloji & AI Platform',
+        ANT: 'Büyük Teknoloji & AI Platform',
+        // Savunma, Drone & Uzay
+        AVAV: 'Savunma, Drone & Uzay',
+        AXON: 'Savunma, Drone & Uzay',
+        RKLB: 'Savunma, Drone & Uzay',
+        RTX: 'Savunma, Drone & Uzay',
+        SPCX: 'Savunma, Drone & Uzay',
+        ASELS: 'Savunma, Drone & Uzay',
+        // Enerji, Nükleer & Uranyum
+        BE: 'Enerji, Nükleer & Uranyum',
+        GEV: 'Enerji, Nükleer & Uranyum',
+        UUUU: 'Enerji, Nükleer & Uranyum',
+        VST: 'Enerji, Nükleer & Uranyum',
+        CEG: 'Enerji, Nükleer & Uranyum',
+        TUPRS: 'Enerji, Nükleer & Uranyum',
+        // Kripto / Diğer
+        CBRS: 'Kripto / Diğer'
+      };
+
+      const ThemeService = {
+        customThemes: {},
+
+        load() {
+          try {
+            const raw = localStorage.getItem(THEMES_KEY);
+            this.customThemes = raw ? JSON.parse(raw) : {};
+            if (typeof this.customThemes !== 'object' || this.customThemes === null) {
+              this.customThemes = {};
+            }
+          } catch (e) {
+            this.customThemes = {};
+          }
+        },
+
+        save() {
+          try {
+            localStorage.setItem(THEMES_KEY, JSON.stringify(this.customThemes));
+          } catch (e) {
+            showToast('Tema tercihleri kaydedilemedi.', 'error');
+          }
+        },
+
+        getTheme(ticker) {
+          const clean = String(ticker || '').trim().toUpperCase().replace(/\.IS$/i, '');
+          return this.customThemes[clean] || DEFAULT_TICKER_THEMES[clean] || 'Kripto / Diğer';
+        },
+
+        setTheme(ticker, themeName) {
+          const clean = String(ticker || '').trim().toUpperCase().replace(/\.IS$/i, '');
+          this.customThemes[clean] = themeName;
+          this.save();
+        },
+
+        getThemeColor(themeName) {
+          const found = THEME_CATALOG.find((t) => t.id === themeName);
+          return found ? found.color : '#64748b';
+        }
+      };
 
       // =========================================================================
       // FİYAT YÖNETİM SERVİSİ (prices.json + Yahoo Finance Canlı Fallback + Manuel)
@@ -499,7 +621,7 @@
             'AXON', 'BE', 'CBRS', 'CLS', 'COHR', 'CRDO', 'DRAM',
             'GEV', 'GOOGL', 'INTC', 'META', 'NBIS', 'NVDA', 'RKLB', 'RTX',
             'SPCX', 'TSLA', 'TSM', 'UUUU', 'VRT',
-            'AAPL', 'MSFT', 'GOOG', 'TSM', 'PLTR', 'IONQ'
+            'AAPL', 'MSFT', 'GOOG', 'PLTR', 'IONQ', 'VST', 'CEG'
           ]);
           if (knownUs.has(clean)) return clean;
           return `${clean}.IS`;
@@ -682,10 +804,18 @@
       const chartContent = document.getElementById('chartContent');
       const pieChartContainer = document.getElementById('pieChartContainer');
       const chartLegendBody = document.getElementById('chartLegendBody');
+
+      const themeTotalBadge = document.getElementById('themeTotalBadge');
+      const themeChartEmptyState = document.getElementById('themeChartEmptyState');
+      const themeChartContent = document.getElementById('themeChartContent');
+      const themePieChartContainer = document.getElementById('themePieChartContainer');
+      const themeLegendBody = document.getElementById('themeLegendBody');
+
       const chartTooltip = document.getElementById('chartTooltip');
       const tooltipLabel = document.getElementById('tooltipLabel');
       const tooltipValue = document.getElementById('tooltipValue');
 
+      const sortPositionsSelect = document.getElementById('sortPositionsSelect');
       const positionsTableBody = document.getElementById('positionsTableBody');
       const priceSourceBadge = document.getElementById('priceSourceBadge');
       const refreshPricesBtn = document.getElementById('refreshPricesBtn');
@@ -724,6 +854,7 @@
       const sdCurrentPct = document.getElementById('sdCurrentPct');
 
       txDate.valueAsDate = new Date();
+      sortPositionsSelect.value = currentSort;
 
       function updatePriceSourceBadge() {
         if (!PriceService.hasLiveOrJsonData) {
@@ -1019,16 +1150,125 @@
           : '<span class="px-2 py-0.5 rounded-full text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200">Maaş / Dış</span>';
       }
 
+      // Ortak SVG Donut Grafiği ve Lejant Çizici
+      function renderDonutWidget({
+        slices,
+        totalValue,
+        centerLabel,
+        containerEl,
+        legendBodyEl,
+        emptyEl,
+        contentEl,
+        badgeEl,
+        badgePrefix
+      }) {
+        badgeEl.textContent = `${badgePrefix}: ${formatMoney(totalValue)}`;
+
+        if (totalValue <= 0 || slices.length === 0) {
+          emptyEl.classList.remove('hidden');
+          contentEl.classList.add('hidden');
+          contentEl.classList.remove('grid');
+          containerEl.innerHTML = '';
+          legendBodyEl.innerHTML = '';
+          return;
+        }
+
+        emptyEl.classList.add('hidden');
+        contentEl.classList.remove('hidden');
+        contentEl.classList.add('grid');
+
+        const size = 224;
+        const cx = size / 2;
+        const cy = size / 2;
+        const radius = 78;
+        const circumference = 2 * Math.PI * radius;
+
+        let cumulativePct = 0;
+        const pathsHtml = slices
+          .map((slice, i) => {
+            const pct = (slice.value / totalValue) * 100;
+            const dashLength = (pct / 100) * circumference;
+            const dashGap = circumference - dashLength;
+            const rotation = (cumulativePct / 100) * 360 - 90;
+            cumulativePct += pct;
+
+            return `
+              <circle
+                cx="${cx}"
+                cy="${cy}"
+                r="${radius}"
+                fill="transparent"
+                stroke="${slice.color}"
+                stroke-width="32"
+                stroke-dasharray="${dashLength} ${dashGap}"
+                transform="rotate(${rotation} ${cx} ${cy})"
+                data-slice-index="${i}"
+                class="cursor-pointer transition-opacity duration-200 hover:opacity-80"
+              />
+            `;
+          })
+          .join('');
+
+        containerEl.innerHTML = `
+          <svg viewBox="0 0 ${size} ${size}" class="w-full h-full drop-shadow-sm">
+            ${pathsHtml}
+            <circle cx="${cx}" cy="${cy}" r="54" fill="#ffffff" />
+            <text x="${cx}" y="${cy - 6}" text-anchor="middle" class="fill-slate-400 text-[10px] font-medium uppercase">${centerLabel}</text>
+            <text x="${cx}" y="${cy + 13}" text-anchor="middle" class="fill-slate-900 text-xs font-bold">${formatMoney(totalValue)}</text>
+          </svg>
+        `;
+
+        const circles = containerEl.querySelectorAll('circle[data-slice-index]');
+        circles.forEach((circle) => {
+          circle.addEventListener('mouseenter', () => {
+            const idx = parseInt(circle.getAttribute('data-slice-index'), 10);
+            const s = slices[idx];
+            const pct = ((s.value / totalValue) * 100).toFixed(2);
+            tooltipLabel.textContent = s.label;
+            tooltipValue.textContent = `${formatMoney(s.value)} (%${pct})`;
+            chartTooltip.classList.remove('hidden');
+          });
+          circle.addEventListener('mousemove', (e) => {
+            chartTooltip.style.left = `${e.clientX + 12}px`;
+            chartTooltip.style.top = `${e.clientY + 12}px`;
+          });
+          circle.addEventListener('mouseleave', () => {
+            chartTooltip.classList.add('hidden');
+          });
+        });
+
+        legendBodyEl.innerHTML = slices
+          .map((s) => {
+            const pct = ((s.value / totalValue) * 100).toFixed(2);
+            return `
+              <tr class="hover:bg-slate-50 transition">
+                <td class="py-2 pr-2">
+                  <div class="flex items-center gap-2">
+                    <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color: ${s.color};"></span>
+                    <div>
+                      <div class="font-semibold text-slate-900 leading-tight">${s.label}</div>
+                      ${s.sublabel ? `<div class="text-[11px] text-slate-500">${s.sublabel}</div>` : ''}
+                    </div>
+                  </div>
+                </td>
+                <td class="py-2 px-2 text-right font-medium text-slate-900 whitespace-nowrap">${formatMoney(s.value)}</td>
+                <td class="py-2 pl-2 text-right font-bold text-indigo-600 whitespace-nowrap">%${pct}</td>
+              </tr>
+            `;
+          })
+          .join('');
+      }
+
+      // 1. Grafik: Hisse & Nakit Dağılımı
       function renderPortfolioChart(state) {
         const STOCK_COLORS = [
           '#4f46e5', '#8b5cf6', '#ec4899', '#f59e0b',
-          '#06b6d4', '#ef4444', '#6366f1', '#14b8a6'
+          '#06b6d4', '#ef4444', '#6366f1', '#14b8a6',
+          '#3b82f6', '#a855f7', '#f97316', '#0ea5e9'
         ];
 
         const slices = [];
-        const activeTickers = Object.keys(state.positions)
-          .filter((t) => state.positions[t].shares > 0)
-          .sort();
+        const activeTickers = Object.keys(state.positions).filter((t) => state.positions[t].shares > 0);
 
         activeTickers.forEach((ticker, idx) => {
           const p = state.positions[ticker];
@@ -1036,7 +1276,7 @@
           if (val > 0) {
             slices.push({
               label: ticker,
-              sublabel: `${formatQty(p.shares)} Lot`,
+              sublabel: `${ThemeService.getTheme(ticker)} • ${formatQty(p.shares)} Lot`,
               value: val,
               color: STOCK_COLORS[idx % STOCK_COLORS.length]
             });
@@ -1061,102 +1301,74 @@
           });
         }
 
-        const totalAssets = slices.reduce((sum, s) => sum + s.value, 0);
-        chartTotalBadge.textContent = `Toplam Varlık: ${formatMoney(totalAssets)}`;
-
-        if (totalAssets <= 0 || slices.length === 0) {
-          chartEmptyState.classList.remove('hidden');
-          chartContent.classList.add('hidden');
-          chartContent.classList.remove('grid');
-          pieChartContainer.innerHTML = '';
-          chartLegendBody.innerHTML = '';
-          return;
+        // Seçili sıralamaya göre dilimleri sırala
+        if (currentSort === 'weight_asc') {
+          slices.sort((a, b) => a.value - b.value);
+        } else if (currentSort === 'alpha_asc') {
+          slices.sort((a, b) => a.label.localeCompare(b.label, 'tr'));
+        } else {
+          slices.sort((a, b) => b.value - a.value);
         }
 
-        chartEmptyState.classList.add('hidden');
-        chartContent.classList.remove('hidden');
-        chartContent.classList.add('grid');
+        const totalAssets = slices.reduce((sum, s) => sum + s.value, 0);
 
-        const size = 240;
-        const cx = size / 2;
-        const cy = size / 2;
-        const radius = 84;
-        const circumference = 2 * Math.PI * radius;
+        renderDonutWidget({
+          slices,
+          totalValue: totalAssets,
+          centerLabel: 'Toplam Varlık',
+          containerEl: pieChartContainer,
+          legendBodyEl: chartLegendBody,
+          emptyEl: chartEmptyState,
+          contentEl: chartContent,
+          badgeEl: chartTotalBadge,
+          badgePrefix: 'Toplam Varlık'
+        });
+      }
 
-        let cumulativePct = 0;
-        const pathsHtml = slices
-          .map((slice, i) => {
-            const pct = (slice.value / totalAssets) * 100;
-            const dashLength = (pct / 100) * circumference;
-            const dashGap = circumference - dashLength;
-            const rotation = (cumulativePct / 100) * 360 - 90;
-            cumulativePct += pct;
-
-            return `
-              <circle
-                cx="${cx}"
-                cy="${cy}"
-                r="${radius}"
-                fill="transparent"
-                stroke="${slice.color}"
-                stroke-width="34"
-                stroke-dasharray="${dashLength} ${dashGap}"
-                transform="rotate(${rotation} ${cx} ${cy})"
-                data-slice-index="${i}"
-                class="cursor-pointer transition-opacity duration-200 hover:opacity-80"
-              />
-            `;
-          })
-          .join('');
-
-        pieChartContainer.innerHTML = `
-          <svg viewBox="0 0 ${size} ${size}" class="w-full h-full drop-shadow-sm">
-            ${pathsHtml}
-            <circle cx="${cx}" cy="${cy}" r="58" fill="#ffffff" />
-            <text x="${cx}" y="${cy - 6}" text-anchor="middle" class="fill-slate-400 text-[11px] font-medium uppercase">Toplam</text>
-            <text x="${cx}" y="${cy + 14}" text-anchor="middle" class="fill-slate-900 text-xs font-bold">${formatMoney(totalAssets)}</text>
-          </svg>
-        `;
-
-        const circles = pieChartContainer.querySelectorAll('circle[data-slice-index]');
-        circles.forEach((circle) => {
-          circle.addEventListener('mouseenter', () => {
-            const idx = parseInt(circle.getAttribute('data-slice-index'), 10);
-            const s = slices[idx];
-            const pct = ((s.value / totalAssets) * 100).toFixed(2);
-            tooltipLabel.textContent = s.label;
-            tooltipValue.textContent = `${formatMoney(s.value)} (%${pct})`;
-            chartTooltip.classList.remove('hidden');
-          });
-          circle.addEventListener('mousemove', (e) => {
-            chartTooltip.style.left = `${e.clientX + 12}px`;
-            chartTooltip.style.top = `${e.clientY + 12}px`;
-          });
-          circle.addEventListener('mouseleave', () => {
-            chartTooltip.classList.add('hidden');
-          });
+      // 2. Grafik: Tema Dağılımı
+      function renderThemeChart(state) {
+        const themeMap = {};
+        Object.keys(state.positions).forEach((ticker) => {
+          const p = state.positions[ticker];
+          if (p.shares <= 0) return;
+          const val = p.shares * p.lastPrice;
+          if (val <= 0) return;
+          const themeName = ThemeService.getTheme(ticker);
+          if (!themeMap[themeName]) {
+            themeMap[themeName] = { value: 0, tickers: [] };
+          }
+          themeMap[themeName].value += val;
+          themeMap[themeName].tickers.push(ticker);
         });
 
-        chartLegendBody.innerHTML = slices
-          .map((s) => {
-            const pct = ((s.value / totalAssets) * 100).toFixed(2);
-            return `
-              <tr class="hover:bg-slate-50 transition">
-                <td class="py-2.5 pr-3">
-                  <div class="flex items-center gap-2.5">
-                    <span class="w-3 h-3 rounded-full shrink-0" style="background-color: ${s.color};"></span>
-                    <div>
-                      <div class="font-semibold text-slate-900">${s.label}</div>
-                      <div class="text-[11px] text-slate-500">${s.sublabel}</div>
-                    </div>
-                  </div>
-                </td>
-                <td class="py-2.5 px-3 text-right font-medium text-slate-900">${formatMoney(s.value)}</td>
-                <td class="py-2.5 pl-3 text-right font-bold text-indigo-600">%${pct}</td>
-              </tr>
-            `;
-          })
-          .join('');
+        const slices = Object.entries(themeMap).map(([themeName, info]) => ({
+          label: themeName,
+          sublabel: info.tickers.sort().join(', '),
+          value: info.value,
+          color: ThemeService.getThemeColor(themeName)
+        }));
+
+        if (currentSort === 'weight_asc') {
+          slices.sort((a, b) => a.value - b.value);
+        } else if (currentSort === 'alpha_asc') {
+          slices.sort((a, b) => a.label.localeCompare(b.label, 'tr'));
+        } else {
+          slices.sort((a, b) => b.value - a.value);
+        }
+
+        const totalStocksValue = slices.reduce((sum, s) => sum + s.value, 0);
+
+        renderDonutWidget({
+          slices,
+          totalValue: totalStocksValue,
+          centerLabel: 'Hisse Toplamı',
+          containerEl: themePieChartContainer,
+          legendBodyEl: themeLegendBody,
+          emptyEl: themeChartEmptyState,
+          contentEl: themeChartContent,
+          badgeEl: themeTotalBadge,
+          badgePrefix: 'Hisse Toplamı'
+        });
       }
 
       function render() {
@@ -1185,37 +1397,74 @@
         const netSign = totalNetProfit >= 0 ? '+' : '';
         cardTotalNetStatus.textContent = `Toplam Net Kâr: ${netSign}${formatMoney(totalNetProfit)}`;
 
+        // 1. ve 2. Pasta Grafikleri Güncelle
         renderPortfolioChart(state);
+        renderThemeChart(state);
 
-        const activeTickers = Object.keys(state.positions).filter((t) => state.positions[t].shares > 0);
+        // Açık Pozisyonları Hazırla ve Sırala
+        const totalAssetsForWeight = state.portfolioValue + state.externalCash + state.profitPool;
+        const activeRows = Object.keys(state.positions)
+          .filter((t) => state.positions[t].shares > 0)
+          .map((ticker) => {
+            const p = state.positions[ticker];
+            const marketValue = p.shares * p.lastPrice;
+            const costValue = p.shares * p.avgCost;
+            const unrealized = marketValue - costValue;
+            const unrealizedPct = costValue > 0 ? (unrealized / costValue) * 100 : 0;
+            const weightInStocks = state.portfolioValue > 0 ? (marketValue / state.portfolioValue) * 100 : 0;
+            const weightInTotal = totalAssetsForWeight > 0 ? (marketValue / totalAssetsForWeight) * 100 : 0;
+            return {
+              ticker,
+              p,
+              marketValue,
+              unrealized,
+              unrealizedPct,
+              weightInStocks,
+              weightInTotal
+            };
+          });
 
-        if (activeTickers.length === 0) {
+        activeRows.sort((a, b) => {
+          if (currentSort === 'weight_asc') return a.marketValue - b.marketValue;
+          if (currentSort === 'alpha_asc') return a.ticker.localeCompare(b.ticker, 'tr');
+          if (currentSort === 'profit_desc') return b.unrealized - a.unrealized;
+          return b.marketValue - a.marketValue; // weight_desc
+        });
+
+        if (activeRows.length === 0) {
           positionsTableBody.innerHTML = `
             <tr>
-              <td colspan="6" class="py-8 text-center text-slate-400 text-sm">Henüz açık pozisyon bulunmuyor.</td>
+              <td colspan="8" class="py-8 text-center text-slate-400 text-sm">Henüz açık pozisyon bulunmuyor.</td>
             </tr>
           `;
         } else {
-          positionsTableBody.innerHTML = activeTickers
-            .sort()
-            .map((ticker) => {
-              const p = state.positions[ticker];
-              const marketValue = p.shares * p.lastPrice;
-              const costValue = p.shares * p.avgCost;
-              const unrealized = marketValue - costValue;
-              const unrealizedPct = costValue > 0 ? (unrealized / costValue) * 100 : 0;
+          positionsTableBody.innerHTML = activeRows
+            .map(({ ticker, p, marketValue, unrealized, unrealizedPct, weightInStocks, weightInTotal }) => {
               const isPos = unrealized >= 0;
+              const currentTheme = ThemeService.getTheme(ticker);
+              const themeOptionsHtml = THEME_CATALOG.map(
+                (th) => `<option value="${th.id}" ${th.id === currentTheme ? 'selected' : ''}>${th.id}</option>`
+              ).join('');
 
               return `
                 <tr class="hover:bg-slate-50 transition">
-                  <td class="py-3 pr-4 font-semibold text-slate-900">
+                  <td class="py-3 pr-3 font-semibold text-slate-900">
                     <button type="button" data-stock-detail="${ticker}" class="text-indigo-600 hover:text-indigo-800 hover:underline font-bold transition">
                       ${ticker}
                     </button>
                   </td>
-                  <td class="py-3 px-4 text-right text-slate-700">${formatQty(p.shares)}</td>
-                  <td class="py-3 px-4 text-right text-slate-700">${formatMoney(p.avgCost)}</td>
-                  <td class="py-3 px-4 text-right">
+                  <td class="py-3 px-3">
+                    <select
+                      data-theme-select="${ticker}"
+                      aria-label="${ticker} Teması"
+                      class="max-w-[165px] rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 text-xs font-medium text-slate-700 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 transition"
+                    >
+                      ${themeOptionsHtml}
+                    </select>
+                  </td>
+                  <td class="py-3 px-3 text-right text-slate-700">${formatQty(p.shares)}</td>
+                  <td class="py-3 px-3 text-right text-slate-700">${formatMoney(p.avgCost)}</td>
+                  <td class="py-3 px-3 text-right">
                     <input
                       type="number"
                       step="0.01"
@@ -1223,11 +1472,19 @@
                       value="${p.lastPrice.toFixed(2)}"
                       data-manual-price-input="${ticker}"
                       aria-label="${ticker} Son Fiyat"
-                      class="w-28 text-right rounded-lg border border-slate-300 px-2.5 py-1 text-sm font-medium text-slate-800 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 transition"
+                      class="w-24 text-right rounded-lg border border-slate-300 px-2 py-1 text-sm font-medium text-slate-800 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 transition"
                     />
                   </td>
-                  <td class="py-3 px-4 text-right font-semibold text-slate-900">${formatMoney(marketValue)}</td>
-                  <td class="py-3 pl-4 text-right font-medium ${isPos ? 'text-emerald-600' : 'text-rose-600'}">
+                  <td class="py-3 px-3 text-right font-semibold text-slate-900">${formatMoney(marketValue)}</td>
+                  <td class="py-3 px-3 text-right">
+                    <div class="font-bold text-indigo-600">%${weightInStocks.toFixed(2)}</div>
+                    ${
+                      Math.abs(weightInStocks - weightInTotal) > 0.05
+                        ? `<div class="text-[10px] text-slate-400">Top: %${weightInTotal.toFixed(1)}</div>`
+                        : ''
+                    }
+                  </td>
+                  <td class="py-3 pl-3 text-right font-medium ${isPos ? 'text-emerald-600' : 'text-rose-600'} whitespace-nowrap">
                     ${isPos ? '+' : ''}${formatMoney(unrealized)} (${isPos ? '+' : ''}${unrealizedPct.toFixed(1)}%)
                   </td>
                 </tr>
@@ -1289,6 +1546,7 @@
               const tickerTxs = state.enrichedHistory.filter((t) => t.ticker === ticker);
               const marketValue = p.shares * p.lastPrice;
               const isClosed = p.shares <= 0;
+              const tickerTheme = ThemeService.getTheme(ticker);
 
               const rowsHtml = tickerTxs
                 .map((tx) => {
@@ -1319,10 +1577,13 @@
               return `
                 <details class="group border border-slate-200 rounded-2xl overflow-hidden bg-white" open>
                   <summary class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-5 py-4 bg-slate-50/80 hover:bg-slate-100/70 cursor-pointer list-none transition">
-                    <div class="flex items-center gap-3">
+                    <div class="flex flex-wrap items-center gap-2.5">
                       <button type="button" data-stock-detail="${ticker}" class="text-base font-bold text-indigo-600 hover:text-indigo-800 hover:underline transition">
                         ${ticker}
                       </button>
+                      <span class="px-2 py-0.5 rounded-full text-[11px] font-medium bg-violet-50 text-violet-700 border border-violet-200">
+                        ${tickerTheme}
+                      </span>
                       ${
                         isClosed
                           ? '<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-200 text-slate-700">Pozisyon Kapalı</span>'
@@ -1461,6 +1722,12 @@
         render();
       });
 
+      sortPositionsSelect.addEventListener('change', () => {
+        currentSort = sortPositionsSelect.value;
+        localStorage.setItem(SORT_KEY, currentSort);
+        render();
+      });
+
       tabChronological.addEventListener('click', () => {
         currentView = 'chronological';
         localStorage.setItem(VIEW_KEY, 'chronological');
@@ -1535,12 +1802,22 @@
       groupedView.addEventListener('click', handleDeleteClick);
 
       positionsTableBody.addEventListener('change', (e) => {
-        const input = e.target.closest('[data-manual-price-input]');
-        if (!input) return;
-        const ticker = input.getAttribute('data-manual-price-input');
-        if (PriceService.setManualPrice(ticker, input.value)) {
+        const priceInput = e.target.closest('[data-manual-price-input]');
+        if (priceInput) {
+          const ticker = priceInput.getAttribute('data-manual-price-input');
+          if (PriceService.setManualPrice(ticker, priceInput.value)) {
+            render();
+            showToast(`${ticker} son fiyatı manuel olarak güncellendi.`, 'success');
+          }
+          return;
+        }
+
+        const themeSelect = e.target.closest('[data-theme-select]');
+        if (themeSelect) {
+          const ticker = themeSelect.getAttribute('data-theme-select');
+          ThemeService.setTheme(ticker, themeSelect.value);
           render();
-          showToast(`${ticker} son fiyatı manuel olarak güncellendi.`, 'success');
+          showToast(`${ticker} teması "${themeSelect.value}" olarak güncellendi.`, 'success');
         }
       });
 
@@ -1559,15 +1836,14 @@
       loadSampleBtn.addEventListener('click', () => {
         openConfirm(
           'Örnek Veri Yükle',
-          'Mevcut verilerin üzerine örnek maaş, kâr ve pozisyon kapatma senaryosu yüklenecek. Devam edilsin mi?',
+          'Mevcut verilerin üzerine örnek temalı hisse senaryosu yüklenecek. Devam edilsin mi?',
           () => {
             transactions = [
-              { id: 's1', type: 'buy', ticker: 'THYAO', date: '2026-01-10', source: 'salary', qty: 100, price: 250, createdAt: 1 },
-              { id: 's2', type: 'sell', ticker: 'THYAO', date: '2026-03-15', source: null, qty: 40, price: 320, createdAt: 2 },
-              { id: 's3', type: 'buy', ticker: 'ASELS', date: '2026-04-02', source: 'profit', qty: 30, price: 80, createdAt: 3 },
-              { id: 's4', type: 'buy', ticker: 'ASELS', date: '2026-05-05', source: 'salary', qty: 50, price: 85, createdAt: 4 },
-              { id: 's5', type: 'close', ticker: 'THYAO', date: '2026-06-01', source: null, qty: 60, price: 340, createdAt: 5 },
-              { id: 's6', type: 'count', ticker: 'ASELS', date: '2026-06-15', source: null, qty: 80, price: 98, createdAt: 6 }
+              { id: 's1', type: 'buy', ticker: 'NVDA', date: '2026-01-10', source: 'salary', qty: 20, price: 130, createdAt: 1 },
+              { id: 's2', type: 'buy', ticker: 'AVGO', date: '2026-02-05', source: 'salary', qty: 15, price: 180, createdAt: 2 },
+              { id: 's3', type: 'buy', ticker: 'ANET', date: '2026-03-10', source: 'salary', qty: 25, price: 95, createdAt: 3 },
+              { id: 's4', type: 'buy', ticker: 'RKLB', date: '2026-04-02', source: 'salary', qty: 80, price: 22, createdAt: 4 },
+              { id: 's5', type: 'buy', ticker: 'GEV', date: '2026-05-05', source: 'salary', qty: 8, price: 310, createdAt: 5 }
             ];
             saveToStorage();
             render();
@@ -1705,6 +1981,7 @@
         if (ticker) openStockDetail(ticker);
       });
 
+      ThemeService.load();
       PriceService.load();
       loadFromStorage();
       render();
