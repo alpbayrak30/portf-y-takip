@@ -479,7 +479,6 @@
       const SORT_KEY = 'manuel_portfoy_sort_v1';
       const FX_RATE_KEY = 'manuel_portfoy_usdtry_rate_v1';
 
-      // Dahili defter her zaman TRY bazında tutulur; görüntüleme TRY veya USD yapılır.
       let transactions = [];
       let currentCurrency = localStorage.getItem(CURRENCY_KEY) || 'TRY';
       let currentView = localStorage.getItem(VIEW_KEY) || 'chronological';
@@ -506,14 +505,14 @@
       }
 
       // =========================================================================
-      // GÜNCEL KUR SERVİSİ (USD/TRY) - YAHOO FİNANCE ÖNCELİKLİ
+      // GÜNCEL KUR SERVİSİ (USD/TRY) - PRICES.JSON + YAHOO FİNANCE + YEDEKLER
       // =========================================================================
       const FxService = {
-        fallbackRate: 35.0,
-        usdTryRate: parseFloat(localStorage.getItem(FX_RATE_KEY)) || 35.0,
+        fallbackRate: 51.2268,
+        usdTryRate: parseFloat(localStorage.getItem(FX_RATE_KEY)) || 51.2268,
         lastFetchedAt: null,
         isLive: false,
-        sourceName: 'Referans',
+        sourceName: 'prices.json',
 
         setRate(rate, live = false, sourceName = 'Referans') {
           const num = parseFloat(rate);
@@ -533,7 +532,6 @@
           return this.usdTryRate > 0 ? this.usdTryRate : this.fallbackRate;
         },
 
-        // TRY tutarı seçili para birimine çevirir
         fromTry(tryAmount) {
           const val = parseFloat(tryAmount) || 0;
           if (currentCurrency === 'USD') {
@@ -542,7 +540,6 @@
           return val;
         },
 
-        // Kullanıcının girdiği tutarı (TRY veya USD) dahili TRY bazına çevirir
         toTry(displayAmount) {
           const val = parseFloat(displayAmount) || 0;
           if (currentCurrency === 'USD') {
@@ -552,6 +549,12 @@
         },
 
         async fetchCurrentRate() {
+          // Önce prices.json içinde USDTRY varsa onu kullan
+          if (typeof PriceService.jsonFxRate === 'number' && PriceService.jsonFxRate > 5 && PriceService.jsonFxRate < 500) {
+            this.setRate(PriceService.jsonFxRate, true, 'prices.json');
+            return PriceService.jsonFxRate;
+          }
+
           // 1. Yahoo Finance USDTRY=X
           try {
             const yahooFxUrl = 'https://query1.finance.yahoo.com/v8/finance/chart/USDTRY=X?range=1d&interval=1m';
@@ -566,7 +569,7 @@
             console.warn('Yahoo USD/TRY kuru alınamadı:', e);
           }
 
-          // 2. Alternatif kur servisi (Frankfurter)
+          // 2. Frankfurter
           try {
             const res = await fetch('https://api.frankfurter.app/latest?from=USD&to=TRY', { cache: 'no-store' });
             if (res.ok) {
@@ -581,7 +584,7 @@
             console.warn('Frankfurter kuru alınamadı:', e);
           }
 
-          // 3. Alternatif kur servisi (open.er-api)
+          // 3. ER-API
           try {
             const res = await fetch('https://open.er-api.com/v6/latest/USD', { cache: 'no-store' });
             if (res.ok) {
@@ -675,10 +678,12 @@
       };
 
       // =========================================================================
-      // FİYAT YÖNETİM SERVİSİ (TRY BAZINDA NORMALİZE EDİLMİŞ)
+      // FİYAT YÖNETİM SERVİSİ (PRICES.JSON + CANLI YAHOO)
       // =========================================================================
       const PriceService = {
         jsonPath: './prices.json',
+        jsonFxRate: null,
+        rawJsonPrices: {},
         jsonPricesTry: {},
         livePricesTry: {},
         manualPricesTry: {},
@@ -710,7 +715,6 @@
           return `${clean}.IS`;
         },
 
-        // Fiyatın kendi para birimini (USD/TRY) tespit edip TRY'ye çevirir
         toTryPrice(ticker, rawPrice, yahooSymbolOrCurrency = '') {
           const num = parseFloat(rawPrice);
           if (isNaN(num) || num < 0) return null;
@@ -728,11 +732,26 @@
           return num;
         },
 
+        recomputeJsonPricesTry() {
+          const normalizedTry = {};
+          Object.entries(this.rawJsonPrices).forEach(([cleanKey, entry]) => {
+            if (entry && typeof entry === 'object' && entry.price !== undefined) {
+              const converted = this.toTryPrice(cleanKey, entry.price, entry.currency || entry.rawKey || cleanKey);
+              if (converted !== null && converted > 0) normalizedTry[cleanKey] = converted;
+            } else {
+              const num = parseFloat(entry);
+              if (!isNaN(num) && num > 0) {
+                normalizedTry[cleanKey] = this.toTryPrice(cleanKey, num, cleanKey);
+              }
+            }
+          });
+          this.jsonPricesTry = normalizedTry;
+        },
+
         load() {
           try {
             let raw = localStorage.getItem(MANUAL_PRICES_KEY);
             if (!raw) {
-              // Eski v2 manuel fiyatları TRY varsayımıyla taşı
               const legacy = localStorage.getItem(LEGACY_PRICES_KEY);
               if (legacy) {
                 const parsedLegacy = JSON.parse(legacy);
@@ -763,23 +782,6 @@
           }
         },
 
-        // Seçili para biriminde (TRY/USD) son fiyatı döndürür
-        getPriceInCurrentCurrency(ticker, fallbackTryPrice) {
-          const t = this.normalizeKey(ticker);
-          let tryPrice = fallbackTryPrice;
-
-          if (typeof this.manualPricesTry[t] === 'number' && !isNaN(this.manualPricesTry[t]) && this.manualPricesTry[t] >= 0) {
-            tryPrice = this.manualPricesTry[t];
-          } else if (typeof this.livePricesTry[t] === 'number' && !isNaN(this.livePricesTry[t]) && this.livePricesTry[t] > 0) {
-            tryPrice = this.livePricesTry[t];
-          } else if (typeof this.jsonPricesTry[t] === 'number' && !isNaN(this.jsonPricesTry[t]) && this.jsonPricesTry[t] > 0) {
-            tryPrice = this.jsonPricesTry[t];
-          }
-
-          return FxService.fromTry(tryPrice);
-        },
-
-        // Kullanıcının tabloda girdiği fiyatı (aktif para biriminde) TRY olarak kaydeder
         setManualPriceFromCurrentCurrency(ticker, displayPrice) {
           const t = this.normalizeKey(ticker);
           const num = parseFloat(displayPrice);
@@ -805,29 +807,37 @@
               throw new Error('Geçersiz prices.json formatı');
             }
 
-            const normalizedTry = {};
+            const cleanedRaw = {};
+            let foundFx = null;
+
             Object.entries(rawPrices).forEach(([k, v]) => {
               const cleanKey = this.normalizeKey(k);
-              // Eğer prices.json nesne { price, currency } veya sayı içeriyorsa destekle
-              if (v && typeof v === 'object' && v.price !== undefined) {
-                const converted = this.toTryPrice(cleanKey, v.price, v.currency || k);
-                if (converted !== null && converted > 0) normalizedTry[cleanKey] = converted;
-              } else {
-                const num = parseFloat(v);
-                if (!isNaN(num) && num > 0) {
-                  normalizedTry[cleanKey] = this.toTryPrice(cleanKey, num, k);
+              if (cleanKey === 'USDTRY') {
+                const fxVal = v && typeof v === 'object' ? parseFloat(v.price) : parseFloat(v);
+                if (!isNaN(fxVal) && fxVal > 5 && fxVal < 500) {
+                  foundFx = fxVal;
                 }
+                return;
               }
+              cleanedRaw[cleanKey] = v;
             });
 
-            this.jsonPricesTry = normalizedTry;
+            this.rawJsonPrices = cleanedRaw;
             this.updatedAt = payload.updated_at || null;
-            if (Object.keys(normalizedTry).length > 0) {
+
+            if (foundFx !== null) {
+              this.jsonFxRate = foundFx;
+              FxService.setRate(foundFx, true, 'prices.json');
+            }
+
+            this.recomputeJsonPricesTry();
+
+            if (Object.keys(this.jsonPricesTry).length > 0 || foundFx !== null) {
               this.sourceLabel = 'Yahoo Finance (prices.json)';
               this.hasLiveOrJsonData = true;
             }
             updatePriceSourceBadge();
-            return Object.keys(normalizedTry).length > 0;
+            return Object.keys(this.jsonPricesTry).length > 0 || foundFx !== null;
           } catch (err) {
             if (!silent) {
               console.warn('prices.json okunamadı:', err);
@@ -866,7 +876,7 @@
                 continue;
               }
             } catch (err) {
-              // Alternatif sembol (.IS veya ABD) denenir
+              // Alternatif sembol denenir
             }
 
             const fallbackSym = primarySym.endsWith('.IS') ? ticker : `${ticker}.IS`;
@@ -1014,9 +1024,9 @@
       function updateFxSubtitle() {
         const rateFormatted = FxService.getRate().toLocaleString('tr-TR', {
           minimumFractionDigits: 2,
-          maximumFractionDigits: 2
+          maximumFractionDigits: 4
         });
-        const statusLabel = FxService.isLive ? `Canlı • ${FxService.sourceName}` : 'Referans Kur';
+        const statusLabel = FxService.isLive ? `Güncel • ${FxService.sourceName}` : 'Referans Kur';
         fxRateSubtitle.innerHTML = `Maaş vs. Kâr Ayrımı &bull; Tema Dağılımı &bull; <span class="text-[#d8f836] font-semibold">1 USD = ${rateFormatted} TRY</span> (${statusLabel})`;
       }
 
@@ -1037,7 +1047,6 @@
         priceSourceBadge.className = 'px-3 py-1 rounded-full text-xs font-semibold bg-emerald-950/60 text-emerald-300 border border-emerald-800/50';
       }
 
-      // Girdi TRY cinsinden gelir; seçili para biriminde (TRY veya USD) formatlanır
       function formatTryAmount(tryValue) {
         const displayVal = FxService.fromTry(tryValue);
         const isUsd = currentCurrency === 'USD';
@@ -1117,17 +1126,17 @@
         }
       }
 
-      // Para birimi değişiminde dahili TRY kayıtları bozulmaz; güncel kur çekilip görünüm yenilenir
       async function switchCurrency(targetCurrency) {
         if (currentCurrency === targetCurrency) return;
         await FxService.fetchCurrentRate();
+        PriceService.recomputeJsonPricesTry();
         currentCurrency = targetCurrency;
         localStorage.setItem(CURRENCY_KEY, targetCurrency);
         render();
 
         const rateStr = FxService.getRate().toLocaleString('tr-TR', {
           minimumFractionDigits: 2,
-          maximumFractionDigits: 2
+          maximumFractionDigits: 4
         });
         showToast(
           `Görünüm ${targetCurrency === 'USD' ? 'USD ($)' : 'TRY (₺)'} olarak ayarlandı (1 USD = ${rateStr} TRY).`,
@@ -1135,7 +1144,6 @@
         );
       }
 
-      // Tüm hesaplamalar dahili TRY üzerinden yapılır
       function calculateLedgerTry(txList) {
         const sorted = [...txList].sort((a, b) => {
           if (a.date !== b.date) return a.date.localeCompare(b.date);
@@ -1937,7 +1945,6 @@
           return;
         }
 
-        // Girilen fiyatı dahili TRY bazına çevirerek kaydet
         const priceTry = FxService.toTry(displayPrice);
 
         const newTx = {
@@ -2167,27 +2174,25 @@
         if (ticker) openStockDetail(ticker);
       });
 
-      // Başlatma sırası: önce kur çekilir, sonra prices.json ve canlı fiyatlar senkronize edilir
       ThemeService.load();
       PriceService.load();
       loadFromStorage();
       render();
 
       (async function initLiveData() {
-        await FxService.fetchCurrentRate();
+        const hasJson = await PriceService.fetchFromJson(true);
+        if (!hasJson) {
+          await FxService.fetchCurrentRate();
+        }
         render();
 
-        const hasJson = await PriceService.fetchFromJson(true);
-        if (hasJson) {
-          render();
-          return;
-        }
-
-        const state = calculateLedgerTry(transactions);
-        const activeTickers = Object.keys(state.positions).filter((t) => state.positions[t].shares > 0);
-        if (activeTickers.length > 0) {
-          const liveCount = await PriceService.fetchLiveForTickers(activeTickers);
-          if (liveCount > 0) render();
+        if (!hasJson) {
+          const state = calculateLedgerTry(transactions);
+          const activeTickers = Object.keys(state.positions).filter((t) => state.positions[t].shares > 0);
+          if (activeTickers.length > 0) {
+            const liveCount = await PriceService.fetchLiveForTickers(activeTickers);
+            if (liveCount > 0) render();
+          }
         }
       })();
     })();
