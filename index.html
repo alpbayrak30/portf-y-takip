@@ -348,7 +348,7 @@
               <option value="profit">Elde Edilen Kâr (Kâr Havuzundan Düşer)</option>
             </select>
             <p class="mt-1.5 text-[11px] text-stone-400 leading-relaxed">
-              Tüm işlemler USD ($) olarak kaydedilir. Yeni işlem eklediğinizde sağdaki Kademeli Kâr Yönetimi de otomatik güncellenir.
+              Tüm işlemler USD ($) olarak kaydedilir. Eklediğiniz her yeni alım, ilgili hissenin ana para hedefini de artırır.
             </p>
           </div>
 
@@ -378,12 +378,12 @@
         </form>
       </div>
 
-      <!-- Sağ: Kademeli Kâr Yönetimi (Portföyle Tam Entegre) -->
+      <!-- Sağ: Kademeli Kâr Çekme Sistemi (Portföyle Tam Entegre) -->
       <div class="lg:col-span-7 bg-[#13150e] rounded-3xl p-6 border border-[#303823] flex flex-col justify-between space-y-5">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div>
-            <h2 class="text-base font-bold text-white">Kademeli Kâr Yönetimi</h2>
-            <p class="text-xs text-stone-400 mt-1">Portföydeki açık hisseden otomatik fiyatla çekilebilir kâr adedini hesaplar.</p>
+            <h2 class="text-base font-bold text-white">Kademeli Kâr Çekme Sistemi</h2>
+            <p class="text-xs text-stone-400 mt-1">Ana para hedefini koruyarak yalnızca son çekim sonrası oluşan yeni kârı hesaplar.</p>
           </div>
           <span class="px-3 py-1 rounded-full text-xs font-semibold bg-[#1d2215] text-[#d8f836] border border-[#303823] w-fit">Portföye Bağlı</span>
         </div>
@@ -396,38 +396,40 @@
             </select>
           </div>
           <div>
-            <label class="block text-xs font-medium text-stone-300 mb-1.5" for="profitMarketPriceDisplay">Güncel Hisse Fiyatı (<span class="currencyMark">$</span>)</label>
-            <div class="w-full rounded-2xl border border-[#292f1f] px-3.5 py-2.5 text-sm font-bold text-[#d8f836] bg-[#181c12] flex items-center justify-between">
-              <span id="profitMarketPriceDisplay">—</span>
+            <div class="flex items-center justify-between mb-1.5">
+              <label class="block text-xs font-medium text-stone-300" for="profitMarketPriceInput">Güncel Hisse Fiyatı (<span class="currencyMark">$</span>)</label>
               <span id="profitPriceAutoTag" class="text-[10px] font-semibold text-stone-400">Otomatik</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <input id="profitMarketPriceInput" type="number" step="0.0001" min="0" placeholder="Yeni fiyat girin" class="w-full rounded-2xl border border-[#292f1f] px-3.5 py-2.5 text-sm font-bold text-[#d8f836] bg-[#181c12] focus:outline-none focus:border-[#d8f836]" />
             </div>
           </div>
         </div>
 
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
           <div class="rounded-2xl bg-[#191d13] p-4 border border-[#252a1c]">
-            <p class="text-[11px] text-stone-400">Hissedeki Ana Para</p>
+            <p class="text-[11px] text-stone-400">Toplam Ana Para Hedefi</p>
             <p id="profitOutCapital" class="text-base sm:text-lg font-bold text-white mt-1">—</p>
           </div>
           <div class="rounded-2xl bg-[#191d13] p-4 border border-[#252a1c]">
-            <p class="text-[11px] text-stone-400">Eldeki Hisse</p>
+            <p class="text-[11px] text-stone-400">Toplam Hisse Adedi</p>
             <p id="profitOutShares" class="text-base sm:text-lg font-bold text-white mt-1">—</p>
           </div>
           <div class="rounded-2xl bg-[#191d13] p-4 border border-[#252a1c]">
-            <p class="text-[11px] text-stone-400">Çekilebilir Kâr</p>
+            <p class="text-[11px] text-stone-400">Yeni Kâr</p>
             <p id="profitOutGain" class="text-base sm:text-lg font-bold text-emerald-400 mt-1">—</p>
           </div>
           <div class="rounded-2xl bg-[#191d13] p-4 border border-[#252a1c]">
-            <p class="text-[11px] text-stone-400">Çekilebilecek Adet</p>
+            <p class="text-[11px] text-stone-400">Çekilecek Adet</p>
             <p id="profitOutQty" class="text-base sm:text-lg font-bold text-[#d8f836] mt-1">—</p>
           </div>
         </div>
 
         <div class="rounded-2xl border border-[#303823] bg-[#161910] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
-            <p class="text-xs text-stone-400">Çekim sonrası pozisyon değeri / ana para hedefi</p>
+            <p class="text-xs text-stone-400">Çekim sonrası kalan hisse değeri / Ana para hedefi</p>
             <p id="profitOutAfter" class="text-sm font-bold text-white mt-1">—</p>
-            <p id="profitOutWithdrawn" class="text-xs text-stone-400 mt-1">Bugüne kadar çekilmiş kâr: —</p>
+            <p id="profitOutWithdrawn" class="text-xs text-stone-400 mt-1">Önceki çekilen toplam kâr: —</p>
             <p id="profitStrategyStatus" class="text-xs font-medium text-[#d8f836] mt-1">Portföyden bir hisse seçin.</p>
           </div>
           <button id="profitWithdrawBtn" type="button" disabled class="px-5 py-3 rounded-full bg-[#d8f836] hover:bg-[#c5e622] text-[#0c0d09] text-xs font-extrabold whitespace-nowrap disabled:opacity-40 disabled:cursor-not-allowed transition">
@@ -436,7 +438,7 @@
         </div>
 
         <p class="text-[11px] leading-relaxed text-stone-500">
-          Seçili hissenin ana para hedefi (maliyet tutarı) ve güncel adedi doğrudan işlem geçmişinizden hesaplanır. <strong>Kâr Karşılığı Hisseyi Çek</strong> butonuna bastığınızda işlem, bugünün tarihi ve güncel fiyatıyla ana portföy defterine otomatik olarak <strong>Satım (Sell)</strong> şeklinde kaydedilir.
+          Her çekimden sonra portföyde yatırılan <strong>ana para hedefi</strong> değerinde hisse bırakılır; önceki çekilen kârlar tekrar hesaba katılmaz. Yeni alımlarda eklenen tutar ana para hedefini artırır. Bu hesap kesirli hisse alım-satımı yapılabildiğini ve komisyon/vergi olmadığını varsayar. Yatırılan paranın değerinin korunması garanti değildir; hisse fiyatı düşerse portföy değeri de düşer.
         </p>
       </div>
     </section>
@@ -925,7 +927,7 @@
       const txTotalPreview = document.getElementById('txTotalPreview');
 
       const profitTickerSelect = document.getElementById('profitTickerSelect');
-      const profitMarketPriceDisplay = document.getElementById('profitMarketPriceDisplay');
+      const profitMarketPriceInput = document.getElementById('profitMarketPriceInput');
       const profitPriceAutoTag = document.getElementById('profitPriceAutoTag');
       const profitOutCapital = document.getElementById('profitOutCapital');
       const profitOutShares = document.getElementById('profitOutShares');
@@ -1116,7 +1118,18 @@
 
           const ticker = String(tx.ticker || '').toUpperCase();
           if (!positions[ticker]) {
-            positions[ticker] = { shares: 0, avgCostUsd: 0, lastPriceUsd: txPriceUsd, realizedProfitUsd: 0, totalBuyAmountUsd: 0, totalSellAmountUsd: 0, externalCostBasisUsd: 0, profitCostBasisUsd: 0, priceSource: 'İşlem' };
+            positions[ticker] = {
+              shares: 0,
+              avgCostUsd: 0,
+              principalTargetUsd: 0,
+              lastPriceUsd: txPriceUsd,
+              realizedProfitUsd: 0,
+              totalBuyAmountUsd: 0,
+              totalSellAmountUsd: 0,
+              externalCostBasisUsd: 0,
+              profitCostBasisUsd: 0,
+              priceSource: 'İşlem'
+            };
           }
           const pos = positions[ticker];
           const amountUsd = txQty * txPriceUsd;
@@ -1133,6 +1146,8 @@
               const newShares = pos.shares + txQty;
               pos.avgCostUsd = newShares > 0 ? (pos.shares * pos.avgCostUsd + amountUsd) / newShares : 0;
               pos.shares = newShares;
+              // Kademeli Kâr Çekme Sistemi: Yeni alım ana para hedefini artırır.
+              pos.principalTargetUsd += amountUsd;
               pos.lastPriceUsd = txPriceUsd;
               pos.totalBuyAmountUsd += amountUsd;
               if (tx.source === 'profit') pos.profitCostBasisUsd += amountUsd;
@@ -1155,8 +1170,14 @@
               pos.externalCostBasisUsd = Math.max(0, pos.externalCostBasisUsd - returnedExternalCostUsd);
               pos.profitCostBasisUsd = Math.max(0, pos.profitCostBasisUsd - returnedProfitCostUsd);
               pos.shares -= sellQty;
+              // Kademeli Kâr Çekme Sistemi: Kâr çekiminde ana para hedefi korunur (düşürülmez).
+              // Sadece tüm pozisyon kapatıldığında sıfırlanır.
               if (pos.shares < 1e-8 || tx.type === 'close') {
-                pos.shares = 0; pos.avgCostUsd = 0; pos.externalCostBasisUsd = 0; pos.profitCostBasisUsd = 0;
+                pos.shares = 0;
+                pos.avgCostUsd = 0;
+                pos.principalTargetUsd = 0;
+                pos.externalCostBasisUsd = 0;
+                pos.profitCostBasisUsd = 0;
               }
               pos.lastPriceUsd = txPriceUsd;
             }
@@ -1196,6 +1217,48 @@
         return { totalPrincipalUsd, externalCashUsd, investedExternalPrincipalUsd, totalRealizedProfitUsd, unrealizedProfitUsd, profitPoolUsd, portfolioValueUsd, positions, enrichedHistory };
       }
 
+      function updateProfitStrategyCalculations(state, overridePriceUsd = null) {
+        const pos = state.positions[selectedProfitTicker];
+        if (!pos) return;
+
+        const currentPriceUsd = overridePriceUsd !== null ? overridePriceUsd : (pos.lastPriceUsd || 0);
+        // Güncellenmiş Formül:
+        // Toplam ana para = Önceki ana para + Yeni alım tutarı (pos.principalTargetUsd)
+        // Toplam hisse = Önceki hisse + Yeni alınan hisse (pos.shares)
+        // Yeni kâr = (Toplam hisse × Güncel fiyat) − Toplam ana para
+        // Çekilecek adet = Yeni kâr ÷ Güncel fiyat
+        // Çekim sonrası kalan hisse değeri = Toplam ana para
+        const principalTargetUsd = pos.principalTargetUsd > 0 ? pos.principalTargetUsd : (pos.shares * pos.avgCostUsd);
+        const marketValueUsd = pos.shares * currentPriceUsd;
+        const newGainUsd = currentPriceUsd > 0 ? Math.max(0, marketValueUsd - principalTargetUsd) : 0;
+        const qtyToWithdraw = currentPriceUsd > 0 ? Math.min(pos.shares, newGainUsd / currentPriceUsd) : 0;
+        const valueAfterWithdrawUsd = Math.max(0, marketValueUsd - newGainUsd);
+
+        profitOutCapital.textContent = formatUsdAmount(principalTargetUsd);
+        profitOutShares.textContent = formatQty(pos.shares);
+        profitOutGain.textContent = formatUsdAmount(newGainUsd);
+        profitOutQty.textContent = formatQty(qtyToWithdraw);
+        profitOutAfter.textContent = `${formatUsdAmount(valueAfterWithdrawUsd)} / ${formatUsdAmount(principalTargetUsd)}`;
+        profitOutWithdrawn.textContent = `Önceki çekilen toplam kâr: ${formatUsdAmount(pos.realizedProfitUsd || 0)}`;
+
+        if (currentPriceUsd > 0 && newGainUsd > 0 && qtyToWithdraw > 0) {
+          profitStrategyStatus.textContent = `${selectedProfitTicker} için yeni kâr çekimine hazır (${formatQty(qtyToWithdraw)} adet).`;
+          profitStrategyStatus.className = 'text-xs font-semibold text-emerald-400 mt-1';
+          profitWithdrawBtn.disabled = false;
+          pendingProfitWithdraw = {
+            ticker: selectedProfitTicker,
+            priceUsd: currentPriceUsd,
+            qty: qtyToWithdraw,
+            gainUsd: newGainUsd
+          };
+        } else {
+          profitStrategyStatus.textContent = 'Ana para hedefinin üzerinde yeni çekilebilir kâr yok.';
+          profitStrategyStatus.className = 'text-xs font-medium text-stone-400 mt-1';
+          profitWithdrawBtn.disabled = true;
+          pendingProfitWithdraw = null;
+        }
+      }
+
       function renderProfitStrategy(state) {
         document.querySelectorAll('.currencyMark').forEach((el) => { el.textContent = currentCurrency === 'TRY' ? '₺' : '$'; });
 
@@ -1205,20 +1268,22 @@
 
         if (openTickers.length === 0) {
           profitTickerSelect.innerHTML = '<option value="">Açık hisse bulunamadı</option>';
-          profitMarketPriceDisplay.textContent = '—';
+          profitMarketPriceInput.value = '';
+          profitMarketPriceInput.disabled = true;
           profitPriceAutoTag.textContent = 'Bekleniyor';
           profitOutCapital.textContent = '—';
           profitOutShares.textContent = '—';
           profitOutGain.textContent = '—';
           profitOutQty.textContent = '—';
           profitOutAfter.textContent = '—';
-          profitOutWithdrawn.textContent = 'Bugüne kadar çekilmiş kâr: —';
+          profitOutWithdrawn.textContent = 'Önceki çekilen toplam kâr: —';
           profitStrategyStatus.textContent = 'Soldan en az bir hisse alımı ekleyin.';
           profitWithdrawBtn.disabled = true;
           pendingProfitWithdraw = null;
           return;
         }
 
+        profitMarketPriceInput.disabled = false;
         if (!selectedProfitTicker || !openTickers.includes(selectedProfitTicker)) {
           selectedProfitTicker = openTickers[0];
           localStorage.setItem(SELECTED_PROFIT_TICKER_KEY, selectedProfitTicker);
@@ -1229,32 +1294,13 @@
           .join('');
 
         const pos = state.positions[selectedProfitTicker];
-        const currentPriceUsd = pos.lastPriceUsd || 0;
-        const capitalUsd = pos.shares * pos.avgCostUsd;
-        const marketValueUsd = pos.shares * currentPriceUsd;
-        const gainUsd = currentPriceUsd > 0 ? Math.max(0, marketValueUsd - capitalUsd) : 0;
-        const qtyToWithdraw = currentPriceUsd > 0 ? Math.min(pos.shares, gainUsd / currentPriceUsd) : 0;
-
-        profitMarketPriceDisplay.textContent = currentPriceUsd > 0 ? formatUsdAmount(currentPriceUsd) : '—';
-        profitPriceAutoTag.textContent = `Otomatik (${pos.priceSource || 'Son Fiyat'})`;
-        profitOutCapital.textContent = formatUsdAmount(capitalUsd);
-        profitOutShares.textContent = formatQty(pos.shares);
-        profitOutGain.textContent = formatUsdAmount(gainUsd);
-        profitOutQty.textContent = formatQty(qtyToWithdraw);
-        profitOutAfter.textContent = `${formatUsdAmount(Math.max(0, marketValueUsd - gainUsd))} / ${formatUsdAmount(capitalUsd)}`;
-        profitOutWithdrawn.textContent = `Bugüne kadar çekilmiş kâr: ${formatUsdAmount(pos.realizedProfitUsd || 0)}`;
-
-        if (currentPriceUsd > 0 && gainUsd > 0 && qtyToWithdraw > 0) {
-          profitStrategyStatus.textContent = `${selectedProfitTicker} için kâr çekimine hazır (${formatQty(qtyToWithdraw)} adet).`;
-          profitStrategyStatus.className = 'text-xs font-semibold text-emerald-400 mt-1';
-          profitWithdrawBtn.disabled = false;
-          pendingProfitWithdraw = { ticker: selectedProfitTicker, priceUsd: currentPriceUsd, qty: qtyToWithdraw, gainUsd };
-        } else {
-          profitStrategyStatus.textContent = 'Maliyet hedefinin üzerinde yeni çekilebilir kâr yok.';
-          profitStrategyStatus.className = 'text-xs font-medium text-stone-400 mt-1';
-          profitWithdrawBtn.disabled = true;
-          pendingProfitWithdraw = null;
+        const currentPriceDisplay = FxService.fromUsd(pos.lastPriceUsd || 0);
+        if (document.activeElement !== profitMarketPriceInput) {
+          profitMarketPriceInput.value = currentPriceDisplay > 0 ? currentPriceDisplay.toFixed(2) : '';
         }
+        profitPriceAutoTag.textContent = `Otomatik (${pos.priceSource || 'Son Fiyat'})`;
+
+        updateProfitStrategyCalculations(state);
       }
 
       profitTickerSelect.addEventListener('change', () => {
@@ -1263,12 +1309,33 @@
         renderProfitStrategy(calculateLedgerUsd(transactions));
       });
 
+      profitMarketPriceInput.addEventListener('input', () => {
+        if (!selectedProfitTicker) return;
+        const val = parseFloat(profitMarketPriceInput.value);
+        const state = calculateLedgerUsd(transactions);
+        if (!isNaN(val) && val > 0) {
+          profitPriceAutoTag.textContent = 'Manuel Önizleme';
+          updateProfitStrategyCalculations(state, FxService.toUsd(val));
+        } else {
+          updateProfitStrategyCalculations(state, 0);
+        }
+      });
+
+      profitMarketPriceInput.addEventListener('change', () => {
+        if (!selectedProfitTicker) return;
+        const val = parseFloat(profitMarketPriceInput.value);
+        if (!isNaN(val) && val > 0 && PriceService.setManualPriceFromCurrentCurrency(selectedProfitTicker, val)) {
+          render();
+          showToast(`${selectedProfitTicker} fiyatı güncellendi ve kâr hesabı yenilendi.`, 'success');
+        }
+      });
+
       profitWithdrawBtn.addEventListener('click', () => {
         if (!pendingProfitWithdraw) return;
         const { ticker, priceUsd, qty, gainUsd } = pendingProfitWithdraw;
         openConfirm(
           'Kâr Karşılığı Hisse Çekimi',
-          `${ticker} hissesinden güncel ${formatUsdAmount(priceUsd)} fiyatla ${formatQty(qty)} adet satılarak ${formatUsdAmount(gainUsd)} kâr ana deftere işlenecek. Onaylıyor musunuz?`,
+          `${ticker} hissesinden güncel ${formatUsdAmount(priceUsd)} fiyatla ${formatQty(qty)} adet satılarak ${formatUsdAmount(gainUsd)} yeni kâr çekilecek. Ana para hedefi korunacaktır. Onaylıyor musunuz?`,
           () => {
             const today = new Date().toISOString().slice(0, 10);
             const newTx = {
@@ -1288,9 +1355,11 @@
               return;
             }
             transactions.push(newTx);
+            PriceService.manualPricesUsd[PriceService.normalizeKey(ticker)] = priceUsd;
+            PriceService.save();
             saveToStorage();
             render();
-            showToast(`${ticker}: ${formatQty(qty)} adet kâr çekimi ana deftere Satım olarak eklendi.`, 'success');
+            showToast(`${ticker}: ${formatQty(qty)} adet kâr çekimi kaydedildi. Ana para hedefi korundu.`, 'success');
           }
         );
       });
@@ -1521,7 +1590,7 @@
                 const profitCell = hasProfit ? `<span class="font-semibold ${tx.txProfitUsd >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${tx.txProfitUsd >= 0 ? '+' : ''}${formatUsdAmount(tx.txProfitUsd)}</span>` : '<span class="text-stone-600">—</span>';
                 return `<tr class="hover:bg-[#181c12] transition"><td class="py-2.5 pr-3 text-stone-400 whitespace-nowrap">${tx.date}</td><td class="py-2.5 px-3">${getTypeBadge(tx.type)}</td><td class="py-2.5 px-3">${getSourceBadge(tx)}</td><td class="py-2.5 px-3 text-right text-stone-200">${formatQty(tx.qty)}</td><td class="py-2.5 px-3 text-right text-stone-300">${formatUsdAmount(tx.price)}</td><td class="py-2.5 px-3 text-right font-bold text-white">${formatUsdAmount(tx.amountUsd)}</td><td class="py-2.5 px-3 text-right">${profitCell}</td><td class="py-2.5 pl-3 text-right"><button type="button" data-delete-id="${tx.id}" class="text-xs font-semibold text-rose-400 hover:text-rose-300 px-2.5 py-1 rounded-full hover:bg-rose-950/40 transition">Sil</button></td></tr>`;
               }).join('');
-              return `<details class="group border border-[#252a1c] rounded-3xl overflow-hidden bg-[#151810]" open><summary class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-5 py-4 bg-[#191d13] hover:bg-[#1f2418] cursor-pointer list-none transition"><div class="flex flex-wrap items-center gap-2.5"><button type="button" data-stock-detail="${ticker}" class="text-base font-extrabold text-[#d8f836] hover:underline transition">${ticker}</button><span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#222819] text-stone-200 border border-[#323a25]">${ThemeService.getTheme(ticker)}</span>${p.shares <= 0 ? '<span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-stone-800 text-stone-300">Pozisyon Kapalı</span>' : '<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#d8f836] text-[#0c0d09]">Açık Pozisyon</span>'}<span class="text-xs text-stone-400">(${tickerTxs.length} işlem)</span></div><div class="flex flex-wrap items-center gap-4 text-xs"><div><span class="text-stone-400">Kalan Adet:</span><span class="font-bold text-white ml-1">${formatQty(p.shares)}</span></div><div><span class="text-stone-400">Ort. Maliyet:</span><span class="font-bold text-white ml-1">${formatUsdAmount(p.avgCostUsd)}</span></div><div><span class="text-stone-400">Güncel Değer:</span><span class="font-extrabold text-[#d8f836] ml-1">${formatUsdAmount(p.shares * p.lastPriceUsd)}</span></div><div><span class="text-stone-400">Gerçekleşen Kâr:</span><span class="font-bold ml-1 ${p.realizedProfitUsd >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${p.realizedProfitUsd >= 0 ? '+' : ''}${formatUsdAmount(p.realizedProfitUsd)}</span></div></div></summary><div class="p-4 overflow-x-auto border-t border-[#23281a]"><table class="w-full text-left border-collapse min-w-[700px]"><thead><tr class="border-b border-[#23271a] text-[11px] font-semibold text-stone-400 uppercase tracking-wider"><th class="py-2 pr-3">Tarih</th><th class="py-2 px-3">İşlem Tipi</th><th class="py-2 px-3">Kaynak</th><th class="py-2 px-3 text-right">Adet</th><th class="py-2 px-3 text-right">Fiyat</th><th class="py-2 px-3 text-right">Tutar</th><th class="py-2 px-3 text-right">İşlem Kârı</th><th class="py-2 pl-3 text-right">İşlem</th></tr></thead><tbody class="divide-y divide-[#1c2015] text-sm">${rowsHtml}</tbody></table></div></details>`;
+              return `<details class="group border border-[#252a1c] rounded-3xl overflow-hidden bg-[#151810]" open><summary class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-5 py-4 bg-[#191d13] hover:bg-[#1f2418] cursor-pointer list-none transition"><div class="flex flex-wrap items-center gap-2.5"><button type="button" data-stock-detail="${ticker}" class="text-base font-extrabold text-[#d8f836] hover:underline transition">${ticker}</button><span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#222819] text-stone-200 border border-[#323a25]">${ThemeService.getTheme(ticker)}</span>${p.shares <= 0 ? '<span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-stone-800 text-stone-300">Pozisyon Kapalı</span>' : '<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#d8f836] text-[#0c0d09]">Açık Pozisyon</span>'}<span class="text-xs text-stone-400">(${tickerTxs.length} işlem)</span></div><div class="flex flex-wrap items-center gap-4 text-xs"><div><span class="text-stone-400">Kalan Adet:</span><span class="font-bold text-white ml-1">${formatQty(p.shares)}</span></div><div><span class="text-stone-400">Ort. Maliyet:</span><span class="font-bold text-white ml-1">${formatUsdAmount(p.avgCostUsd)}</span></div><div><span class="text-stone-400">Ana Para Hedefi:</span><span class="font-bold text-[#d8f836] ml-1">${formatUsdAmount(p.principalTargetUsd)}</span></div><div><span class="text-stone-400">Güncel Değer:</span><span class="font-extrabold text-[#d8f836] ml-1">${formatUsdAmount(p.shares * p.lastPriceUsd)}</span></div><div><span class="text-stone-400">Gerçekleşen Kâr:</span><span class="font-bold ml-1 ${p.realizedProfitUsd >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${p.realizedProfitUsd >= 0 ? '+' : ''}${formatUsdAmount(p.realizedProfitUsd)}</span></div></div></summary><div class="p-4 overflow-x-auto border-t border-[#23281a]"><table class="w-full text-left border-collapse min-w-[700px]"><thead><tr class="border-b border-[#23271a] text-[11px] font-semibold text-stone-400 uppercase tracking-wider"><th class="py-2 pr-3">Tarih</th><th class="py-2 px-3">İşlem Tipi</th><th class="py-2 px-3">Kaynak</th><th class="py-2 px-3 text-right">Adet</th><th class="py-2 px-3 text-right">Fiyat</th><th class="py-2 px-3 text-right">Tutar</th><th class="py-2 px-3 text-right">İşlem Kârı</th><th class="py-2 pl-3 text-right">İşlem</th></tr></thead><tbody class="divide-y divide-[#1c2015] text-sm">${rowsHtml}</tbody></table></div></details>`;
             }).join('');
       }
 
@@ -1637,7 +1706,7 @@
         txQty.value = '';
         txPrice.value = '';
         updatePreview();
-        showToast('İşlem kaydedildi ve Kademeli Kâr Yönetimi güncellendi.', 'success');
+        showToast('İşlem kaydedildi ve Kademeli Kâr Çekme Sistemi güncellendi.', 'success');
       });
 
       function handleDeleteClick(e) {
